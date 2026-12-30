@@ -268,15 +268,36 @@ function groupOf(p){return p==='FP SF'||p==='Salary'?p:'Others'}
 function billRow(x){
   var i=LIST.push(x)-1, late=!x.paid&&x.due&&x.due<today();
   var star=D.payfirst.indexOf(x.name)>=0?'★ ':'';
-  return '<div class="row '+(x.paid?'paid':'')+'"><input type="checkbox" aria-label="Dah bayar: '+esc(x.name)+'" '+(x.paid?'checked':'')+' onchange="tick('+i+',this.checked)">'+
+  return '<div class="row '+(x.paid?'paid':'')+'"><input type="checkbox" aria-label="Dah bayar: '+esc(x.name)+'" '+(x.paid?'checked':'')+' onchange="tick('+i+',this.checked,this)">'+
    '<div class="grow"><span class="nm">'+star+esc(x.name)+'</span>'+(x.paid?' <span class="tag">DAH BAYAR</span>':'')+'<div class="sub '+(late?'neg':'')+'">'+(x.due?nice(x.due):'Dibawa ke depan')+' · '+esc(bm(x.type))+' · '+esc(bm(x.pay))+'</div></div>'+
    '<div class="right">'+rm(x.amt)+(x.kind==='item'?'<br><button class="l" onclick="editAmt('+i+')">ubah</button>':'')+(x.kind==='one'||x.kind==='over'?'<br><button class="l neg" onclick="delBill('+i+')">padam</button>':'')+'</div></div>';
 }
-function tick(i,on){
+// Animasi hanya bila pengguna buat sesuatu, bukan setiap kali halaman dilukis semula.
+function boleGerak(el){return !!(el&&el.animate)&&!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)}
+function tick(i,on,box){
   var x=LIST[i];
   if(x.kind==='item')x.it.ticks[x.ym]=on?1:0; else (x.o||x.v).paid=on?1:0;
-  changed();
+  var row=box&&box.closest('.row');
+  if(!boleGerak(row))return changed();
+  PENDING=true; keepLocal(); // data dah disimpan; lukis semula selepas animasi
+  box.animate([{transform:'scale(1)'},{transform:'scale(1.45)'},{transform:'scale(1)'}],{duration:220});
+  row.animate([{opacity:1,transform:'none'},{opacity:0,transform:on?'translateX(24px)':'translateX(-24px)'}],{duration:220,delay:180,easing:'ease-in',fill:'forwards'});
+  setTimeout(changed,400);
 }
+document.addEventListener('click',function(ev){
+  var sum=ev.target.closest&&ev.target.closest('.fold>summary'); if(!sum)return;
+  var d=sum.parentNode, body=d.querySelector(':scope>.fbody');
+  if(!boleGerak(body))return;
+  ev.preventDefault();
+  if(d.dataset.gerak)return;
+  d.dataset.gerak=1;
+  var buka=!d.open; if(buka)d.open=true;
+  var penuh={height:body.scrollHeight+'px',opacity:1}, kosong={height:'0px',opacity:0};
+  body.style.overflow='hidden';
+  body.animate(buka?[kosong,penuh]:[penuh,kosong],{duration:220,easing:'ease'}).onfinish=function(){
+    if(!buka)d.open=false; body.style.overflow=''; delete d.dataset.gerak;
+  };
+});
 function editAmt(i){
   var x=LIST[i];
   var v=window.prompt('Amaun '+x.name+' untuk '+niceM(x.ym)+' sahaja (RM)',x.amt);
@@ -430,6 +451,7 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['2.0','30 Dis 2026',['Animasi bila tanda dah bayar dan bila buka atau tutup senarai','Mesej ralat terapung di bawah']],
   ['1.9','30 Dis 2026',['Senarai Bajet, Bil dan Pinjaman dilipat','Mesej ralat sambungan dalam BM']],
   ['1.8','30 Dis 2026',['Cuti umum Selangor masuk secara automatik']],
   ['1.7','30 Dis 2026',['Cuti umum dengan nama dan hari','Gaji Foodpanda dianjak bila Rabu cuti umum','Tetapan dilipat ikut kumpulan']],
