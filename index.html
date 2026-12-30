@@ -457,6 +457,7 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['2.3','30 Dis 2026',['Ikut minggu untuk Foodpanda sahaja','ShopeeFood ikut hari, dengan tarikh duit masuk dan status']],
   ['2.2','30 Dis 2026',['Pinjaman disusun ikut tarikh bayaran']],
   ['2.1','30 Dis 2026',['Tab Pinjaman direka semula']],
   ['2.0','30 Dis 2026',['Animasi bila tanda dah bayar dan bila buka atau tutup senarai','Mesej ralat terapung di bawah']],
@@ -643,14 +644,23 @@ PAGES['FP SF']=function(){
   h+='<div class="pick"><button class="b" onclick="moveMonth(-1)">‹</button><b>'+niceM(fpMonth)+'</b><button class="b" onclick="moveMonth(1)">›</button></div>';
   h+='<div class="grid">'+stat('Jumlah pendapatan',rm(t.total),'sasaran '+rm(D.settings.fpTarget))+stat('Foodpanda (bersih)',rm(t.fp),'potongan '+rm(t.ded))+stat('ShopeeFood',rm(t.sf),'tunai '+rm(t.cash))+stat('Dah diterima',rm(t.received))+stat('Belum masuk',rm(t.fpPend+t.sfPend))+stat('Jam bekerja',jm(t.h),t.days+' hari')+stat('Baki ke sasaran',rm(Math.max(0,D.settings.fpTarget-t.total)))+'</div>';
   h+=chartCard(fpMonth);
-  h+='<div class="card"><h3>Ikut minggu</h3>'+(Object.keys(t.weeks).sort().map(function(w){var v=t.weeks[w];
-    return '<div class="week"><div class="wtop"><b>'+nice(w)+' – '+nice(addDays(w,6))+'</b><b>'+rm(v.fp+v.sf)+'</b></div>'+
-      '<div class="sub">Foodpanda '+rm(v.fp)+' · ShopeeFood '+rm(v.sf)+'</div><div class="sub">Jam bekerja: '+jm(v.h)+'</div><div class="sub">Potongan '+rm(v.d)+'</div>'+
-      '<label class="sub">Gaji Foodpanda (dijangka '+nice(payDay(w))+')'+weekSelect(w)+'</label></div>'}).join('')||'<div class="sub">Tiada rekod.</div>')+'</div>';
+  if(plat==='fp'){
+    h+='<div class="card"><h3 style="color:'+P.color+'">Foodpanda ikut minggu</h3>'+(Object.keys(t.weeks).sort().filter(function(w){return t.weeks[w].fp>0}).map(function(w){var v=t.weeks[w];
+      return '<div class="week"><div class="wtop"><b>'+nice(w)+' – '+nice(addDays(w,6))+'</b><b>'+rm(v.fp)+'</b></div>'+
+        '<div class="sub">Potongan '+rm(v.d)+'</div>'+
+        '<label class="sub">Gaji dijangka '+nice(payDay(w))+weekSelect(w)+'</label></div>'}).join('')||'<div class="sub">Tiada rekod.</div>')+'</div>';
+  }
   var days=t.keys.filter(function(k){return hasPlat(D.fp[k],plat)}).reverse();
-  h+='<div class="card"><h3 style="color:'+P.color+'">Hari · '+P.name+'</h3>'+(days.map(function(k){var x=D.fp[k];return '<div class="row"><div class="grow">'+nice(k)+'<div class="sub">'+rm(plat==='fp'?fpNet(x):num(x.sf))+' · '+jm(x.hours)+'</div></div><button class="l" onclick="fpDate=\''+k+'\';render();scrollTo(0,0)">ubah</button><button class="l neg" onclick="delDay(\''+k+'\')">padam</button></div>'}).join('')||'<div class="sub">Tiada rekod.</div>')+'</div>';
+  h+='<div class="card"><h3 style="color:'+P.color+'">'+(plat==='sf'?'ShopeeFood harian':'Hari · Foodpanda')+'</h3>'+(days.map(function(k){var x=D.fp[k], info='', status='';
+    if(plat==='sf'){
+      var masuk=x.cashout==='Same day'?k:addDays(k,1), sudah=has(x,'in')?String(x['in'])==='1':masuk<=today();
+      info='<div class="sub">Masuk '+nice(masuk)+(x.cashout==='Same day'?' (hari sama)':' (esok hari)')+'</div>';
+      status='<button class="l '+(sudah?'':'neg')+'" aria-label="Status duit '+nice(k)+', tekan untuk tukar" onclick="sfStatus(\''+k+'\','+(sudah?0:1)+')">'+(sudah?'✓ Diterima':'Belum masuk')+'</button>';
+    }
+    return '<div class="row" style="flex-wrap:wrap"><div class="grow">'+nice(k)+'<div class="sub">'+rm(plat==='fp'?fpNet(x):num(x.sf))+' · '+jm(x.hours)+'</div>'+info+'</div>'+status+'<button class="l" onclick="fpDate=\''+k+'\';render();scrollTo(0,0)">ubah</button><button class="l neg" onclick="delDay(\''+k+'\')">padam</button></div>'}).join('')||'<div class="sub">Tiada rekod.</div>')+'</div>';
   return h;
 };
+function sfStatus(k,v){D.fp[k]['in']=v;changed()}
 function moveMonth(n){fpMonth=ymi(mi(fpMonth)+n);render()}
 function saveDay(){
   var k=$('f_date').value; if(!k)return;
