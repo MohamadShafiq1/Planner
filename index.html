@@ -403,6 +403,11 @@ function jadualBulanan(y){
   }
   D.settings.month=keep; return out;
 }
+// Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
+var LOG=[
+  ['1.0','30 Dis 2026',['Nama ditukar ke Pengurusan Kewangan','Data gaji dan ShopeeFood dipindahkan dari kod ke Google Sheet','Tarikh Sync dan Backup terakhir di atas','Nombor versi dan log perubahan']]
+];
+function logCard(){return '<div class="card block"><h3>Versi '+LOG[0][0]+'</h3>'+LOG.map(function(v){return '<div class="sub" style="margin-top:8px"><b>v'+v[0]+'</b> · '+v[1]+'</div><ul style="margin:4px 0 0;padding-left:18px;font-size:13px">'+v[2].map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>'}).join('')+'</div>'}
 function peribadiCard(){
   if(D.settings['gaji.2026-01'])return '';
   return '<div class="card"><h3 class="neg">Masukkan data peribadi</h3><div class="sub">Pilih data_peribadi.json sekali sahaja. Ia disimpan ke Google Sheet awak. Selagi belum dimasukkan, PCB dan jadual 2026 tak tepat.</div><p><input type="file" accept=".json,application/json" onchange="muatPeribadi(this.files[0])"></p></div>';
@@ -670,7 +675,7 @@ function render(){
   $('nav').style.display=D?'':'none';
   LIST=[];
   $('login').style.display=token()?'none':'';
-  if(D){$('main').innerHTML=(tab==='Dashboard'||tab==='Income'||tab==='Setting'?peribadiCard():'')+PAGES[tab]();return}
+  if(D){$('main').innerHTML=(tab==='Dashboard'||tab==='Income'||tab==='Setting'?peribadiCard():'')+PAGES[tab]()+(tab==='Setting'?logCard():'');return}
   $('main').innerHTML=token()?importCard():'<div class="card"><h3>Pengurusan Kewangan</h3><div class="sub">Log masuk dengan akaun Google awak. Data disimpan dalam Drive awak sendiri.</div><p><button class="b" onclick="login()">Log masuk Google</button></p></div>';
 }
 function go(t){tab=t;render();scrollTo(0,0)}
