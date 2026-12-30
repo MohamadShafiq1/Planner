@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#eef0f6">
-<title>Pengurusan Kewangan</title>
+<title>Urus Wang</title>
+<meta name="apple-mobile-web-app-title" content="Urus Wang">
+<meta name="application-name" content="Urus Wang">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" href="icon-192.png?v=3">
 <style>
 *{box-sizing:border-box}
 :root{--ink:#14213d;--mute:#6b7590;--bg:#eef0f6;--card:#fff;--line:#eceef5;--acc:#4350d6;--left:#e5688a}
@@ -131,6 +133,7 @@ fieldset.time{border:0;margin:0;padding:0;min-width:0;display:grid;grid-template
 input.kod{-webkit-text-security:disc}
 .minggu{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:0 20px}.mg{padding:7px 0;border-top:1px solid var(--line);min-width:0}
 .mbawah{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px}.mbawah select{width:auto;max-width:100%;font-size:12px;padding:3px 6px;min-height:0;margin:0}
+.brand .logo{width:26px;height:26px;flex:none;vertical-align:middle;margin-right:8px}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -148,7 +151,7 @@ if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventL
 </script>
 </head>
 <body>
-<header><div class="bar"><span class="brand"><i></i>Pengurusan Kewangan</span><span><span id="lastBackup" class="sub" style="display:inline-block;vertical-align:middle;text-align:right;margin-right:8px;font-size:11px;line-height:1.35;white-space:pre"></span><span id="status"></span> <button id="login" class="b" style="padding:5px 10px" onclick="login()">Log masuk</button></span></div></header>
+<header><div class="bar"><span class="brand"><img class="logo" src="icon-192.png?v=3" alt="">Urus Wang</span><span><span id="lastBackup" class="sub" style="display:inline-block;vertical-align:middle;text-align:right;margin-right:8px;font-size:11px;line-height:1.35;white-space:pre"></span><span id="status"></span> <button id="login" class="b" style="padding:5px 10px" onclick="login()">Log masuk</button></span></div></header>
 <nav id="nav"></nav>
 <div id="msg" class="sub neg" role="status"></div>
 <main id="main"></main>
@@ -463,6 +466,8 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['3.0','30 Dis 2026',['Nama ditukar ke Urus Wang','Ikon baru']],
+  ['2.9','30 Dis 2026',['Logo baru']],
   ['2.8','30 Dis 2026',['Foodpanda ikut minggu dipadatkan']],
   ['2.7','30 Dis 2026',['Kotak passcode tak lagi tunjuk cadangan kata laluan']],
   ['2.6','30 Dis 2026',['Butang Muat semula dan tarikh kemas kini terakhir']],
@@ -846,7 +851,7 @@ function render(){
   LIST=[];
   $('login').style.display=token()?'none':'';
   if(D){$('main').innerHTML=(VERSI_BARU||tab==='Setting'?versiKad():'')+(tab!=='FP SF'?picker():'')+(tab==='Dashboard'||tab==='Income'||tab==='Setting'?peribadiCard():'')+(tab==='Dashboard'||tab==='Budget'?dueWarning():'')+PAGES[tab]()+(tab==='Setting'?logCard():'');return}
-  $('main').innerHTML=token()?importCard():'<div class="card"><h3>Pengurusan Kewangan</h3><div class="sub">Log masuk dengan akaun Google awak. Data disimpan dalam Drive awak sendiri.</div><p><button class="b" onclick="login()">Log masuk Google</button></p></div>';
+  $('main').innerHTML=token()?importCard():'<div class="card"><h3>Urus Wang</h3><div class="sub">Log masuk dengan akaun Google awak. Data disimpan dalam Drive awak sendiri.</div><p><button class="b" onclick="login()">Log masuk Google</button></p></div>';
 }
 function go(t){tab=t;render();scrollTo(0,0)}
 // Dot sync: hijau = dah sync, kuning = sedang sync, merah = tak sync.
