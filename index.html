@@ -405,6 +405,7 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['1.1','30 Dis 2026',['Tab Pendapatan dibahagi kepada butang Gaji dan PCB']],
   ['1.0','30 Dis 2026',['Nama ditukar ke Pengurusan Kewangan','Data gaji dan ShopeeFood dipindahkan dari kod ke Google Sheet','Tarikh Sync dan Backup terakhir di atas','Nombor versi dan log perubahan']]
 ];
 function logCard(){return '<div class="card block"><h3>Versi '+LOG[0][0]+'</h3>'+LOG.map(function(v){return '<div class="sub" style="margin-top:8px"><b>v'+v[0]+'</b> · '+v[1]+'</div><ul style="margin:4px 0 0;padding-left:18px;font-size:13px">'+v[2].map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>'}).join('')+'</div>'}
@@ -568,14 +569,18 @@ function saveDay(){
   if(Object.keys(e).length)D.fp[k]=e; else delete D.fp[k];
   fpDate=k; fpMonth=k.slice(0,7); changed();
 }
+var incTab='gaji';
+function setInc(k){incTab=k;render()}
 PAGES.Income=function(){
+  var seg='<div class="seg">'+[['gaji','Gaji'],['pcb','PCB']].map(function(k){return '<button aria-pressed="'+(incTab===k[0])+'" style="--c:var(--acc)" onclick="setInc(\''+k[0]+'\')">'+k[1]+'</button>'}).join('')+'</div>';
+  if(incTab==='pcb')return seg+pcbCard()+jadualCard();
   var s=D.scenarios[scenOf(D.settings.month)-1];
   var h='<div class="card"><h3>Senario gaji</h3>'+scenarioSelect()+'</div><div class="card"><table><tr><th>Perkara</th><th>RM</th></tr>';
   var r=potongan(s), n=scenOf(D.settings.month)-1;
   function edit(f,label){return '<tr><td>'+label+'</td><td><input type="number" step="0.01" style="max-width:140px;text-align:right" value="'+num(s[f])+'" onchange="D.scenarios['+n+'].'+f+'=+this.value||0;changed()"></td></tr>'}
   function auto(label,v){return '<tr><td>'+label+'</td><td>'+v.toFixed(2)+'</td></tr>'}
   h+=edit('gross','Gaji kasar')+auto('KWSP',r.kwsp)+auto('Perkeso',r.perkeso)+auto('SKBBK',r.skbbk)+auto('EIS',r.eis)+auto('PCB',pcbNow());
-  return jadualCard()+pcbCard()+raiseCard()+h+'<tr><td><b>Bersih</b></td><td><b>'+rm(takeHome())+'</b></td></tr></table><div class="sub">Gaji basic '+rm(basicPay())+'. KWSP dikira atas gaji kasar; Perkeso, EIS dan SKBBK atas gaji basic.</div></div>';
+  return seg+h+'<tr><td><b>Bersih</b></td><td><b>'+rm(takeHome())+'</b></td></tr></table><div class="sub">Gaji basic '+rm(basicPay())+'. KWSP dikira atas gaji kasar; Perkeso, EIS dan SKBBK atas gaji basic.</div></div>'+raiseCard();
 };
 PAGES.Goals=function(){
   var form='<div class="card"><h3>Tambah matlamat</h3><div class="form"><label>Nama<input id="m_name"></label><label>Sasaran (RM)<input id="m_target" type="number" step="0.01" inputmode="decimal"></label>'+
