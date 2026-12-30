@@ -334,7 +334,7 @@ function delRaise(ym){if(!confirm('Batalkan kenaikan gaji '+niceM(ym)+'?'))retur
 function raiseCard(){
   var s=D.scenarios[scenOf(D.settings.month)-1];
   function box(id,label,v){return '<label>'+label+'<input id="'+id+'" type="number" step="0.01" min="0" inputmode="decimal" value="'+v+'"></label>'}
-  return '<div class="card"><h3>Kenaikan gaji</h3><div class="sub">Bulan sebelum tu kekal guna gaji lama. Semua potongan dikira sendiri.</div><div class="form" style="margin-top:8px"><label>Mula bulan<input id="r_month" type="month" value="'+ymi(mi(D.settings.month)+1)+'"></label>'+
+  return '<div class="card"><h3>Kenaikan gaji</h3><div class="sub">Bulan sebelum tu kekal guna gaji lama. Semua potongan dan senario bonus dikira sendiri.</div><div style="margin-top:8px">Basic semasa ('+niceM(D.settings.month)+'): <b>'+rm(basicPay())+'</b></div><div class="form" style="margin-top:8px"><label>Mula bulan<select id="r_month">'+Array.apply(null,Array(24)).map(function(_,i){var k=ymi(mi(D.settings.month)+1+i);return '<option value="'+k+'">'+niceM(k)+'</option>'}).join('')+'</select></label>'+
     box('r_gross','Gaji kasar baru','')+box('r_basic','Gaji basic baru','')+'<button class="b" onclick="addRaise()">Simpan kenaikan</button></div>'+
     raiseMonths().map(function(m){return '<div class="row"><div class="grow">Mula '+niceM(m)+'<div class="sub">Gaji kasar '+rm(D.scenarios[D.settings['raise.'+m]-1].gross)+'</div></div><button class="l neg" onclick="delRaise(\''+m+'\')">padam</button></div>'}).join('')+'</div>';
 }
@@ -359,14 +359,23 @@ function skbbkJadual(g){
   return r2(Math.floor(mid*0.075+1e-9)/10+0.05);
 }
 // Gaji basic: ikut kenaikan kalau ada, kalau tidak gaji paling rendah antara semua senario.
-function basicPay(){return D.settings['basic.'+scenOf(D.settings.month)]||D.settings.basic||Math.min.apply(null,D.scenarios.map(function(x){return num(x.gross)}))}
+// Basic ikut kenaikan terakhir. Senario bonus (1+1/4 ... 1+1) dikira sendiri: gaji biasa + basic x bahagian bonus.
+function raiseNow(){var m=raiseMonths().filter(function(x){return x<=D.settings.month}).pop();return m?D.settings['raise.'+m]:0}
+function basicPay(){return D.settings['basic.'+scenOf(D.settings.month)]||D.settings['basic.'+raiseNow()]||D.settings.basic||Math.min.apply(null,D.scenarios.map(function(x){return num(x.gross)}))}
+function factor(sc){var m=/^1(?:\+(\d+)(?:\/(\d+))?)?$/.exec(String(sc.name).replace(/\s/g,''));return m?1+(m[1]?m[1]/(m[2]||1):0):0}
+function grossOf(sc){
+  var f=factor(sc); if(!f)return num(sc.gross);
+  var n=raiseNow(), biasa=D.scenarios.filter(function(x){return factor(x)===1})[0];
+  var asas=n?num(D.scenarios[n-1].gross):biasa?num(biasa.gross):basicPay();
+  return r2(asas+basicPay()*(f-1));
+}
 // Ikut tab Payroll: KWSP atas gaji kasar (termasuk bonus); Perkeso, EIS dan SKBBK atas gaji basic.
 // Gaji untuk cycle M diterima pada awal cycle (cth. 28 Dis untuk 28 Dis - 24 Jan),
 // jadi PCB dan potongan ikut bulan gaji tu diterima. Paparan kalendar: bulan itu sendiri.
 function bulanGaji(ym){return D.settings.view==='month'?ym:payday(ymi(mi(ym)-1)).slice(0,7)}
 function cycleGaji(p){return D.settings.view==='month'?p:ymi(mi(p)+1)}
 function potongan(sc,asas){
-  var g=num(sc.gross), b=asas||basicPay(), r={kwsp:0,perkeso:0,eis:0,skbbk:0};
+  var g=grossOf(sc), b=asas||basicPay(), r={kwsp:0,perkeso:0,eis:0,skbbk:0};
   if(g>10){var step=g<=5000?20:100;r.kwsp=Math.ceil(r2((g>20000?g:Math.ceil(g/step)*step)*11/100))}
   if(b>500){var mid=Math.ceil(Math.min(b,6000)/100)*100-50;r.perkeso=r2(mid*5/1000);r.eis=r2(mid*2/1000)}
   if(bulanGaji(D.settings.month)>='2026-06')r.skbbk=skbbkJadual(b);
@@ -382,7 +391,7 @@ function cukai(c){
 }
 function taxInfo(y){
   var gross=0, epf=0, keep=D.settings.month;
-  for(var m=1;m<=12;m++){D.settings.month=cycleGaji(y+'-'+pad(m));var sc=D.scenarios[scenOf(D.settings.month)-1];gross+=num(sc.gross);epf+=potongan(sc).kwsp}
+  for(var m=1;m<=12;m++){D.settings.month=cycleGaji(y+'-'+pad(m));var sc=D.scenarios[scenOf(D.settings.month)-1];gross+=grossOf(sc);epf+=potongan(sc).kwsp}
   D.settings.month=keep;
   gross=D.settings['taxgross.'+y]||r2(gross);
   if(gajiSebenar(y,1))epf=4000;
@@ -398,13 +407,14 @@ function jadualBulanan(y){
   for(var m=1;m<=12;m++){
     D.settings.month=cycleGaji(y+'-'+pad(m));
     var a=gajiSebenar(y,m), sc=a?{gross:a[0]+a[1]}:D.scenarios[scenOf(D.settings.month)-1], basic=a?a[0]:basicPay();
-    var r=potongan(sc,basic), pcb=a?(m===12?t.tax:0):pcbNow(), g=num(sc.gross);
+    var r=potongan(sc,basic), pcb=a?(m===12?t.tax:0):pcbNow(), g=grossOf(sc);
     out.push([g,r.kwsp,r.perkeso,r.eis,r.skbbk,pcb,r2(g-r.kwsp-r.perkeso-r.eis-r.skbbk-pcb)]);
   }
   D.settings.month=keep; return out;
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['1.3','30 Dis 2026',['Bulan dalam Kenaikan gaji ditulis dalam BM','Senario bonus dikira automatik ikut basic terbaru','Baris basic semasa']],
   ['1.2','30 Dis 2026',['Gaji kasar dalam tab Pendapatan tak boleh diubah']],
   ['1.1','30 Dis 2026',['Tab Pendapatan dibahagi kepada butang Gaji dan PCB']],
   ['1.0','30 Dis 2026',['Nama ditukar ke Pengurusan Kewangan','Data gaji dan ShopeeFood dipindahkan dari kod ke Google Sheet','Tarikh Sync dan Backup terakhir di atas','Nombor versi dan log perubahan']]
@@ -443,7 +453,7 @@ function pcbCard(){
     '<label>Pelepasan tetap (RM)<input type="number" step="0.01" min="0" value="'+t.relief+'" onchange="setting(\'relief\',+this.value||0)"></label>'+
     '<label>PCB setahun dipotong pada<select onchange="setting(\'pcbsc\',+this.value)">'+scenOptions(pcbScen())+'</select></label></div></div>';
 }
-function takeHome(){var s=D.scenarios[scenOf(D.settings.month)-1], r=potongan(s);return r2(s.gross-r.kwsp-r.perkeso-r.skbbk-r.eis-pcbNow())}
+function takeHome(){var s=D.scenarios[scenOf(D.settings.month)-1], r=potongan(s);return r2(grossOf(s)-r.kwsp-r.perkeso-r.skbbk-r.eis-pcbNow())}
 function tot(a){return sum(a,function(x){return x.amt})}
 function figures(){
   var list=budget(), paid=list.filter(function(x){return x.paid}), un=list.filter(function(x){return !x.paid});
@@ -579,7 +589,7 @@ PAGES.Income=function(){
   var h='<div class="card"><h3>Senario gaji</h3>'+scenarioSelect()+'</div><div class="card"><table><tr><th>Perkara</th><th>RM</th></tr>';
   var r=potongan(s), n=scenOf(D.settings.month)-1;
   function auto(label,v){return '<tr><td>'+label+'</td><td>'+v.toFixed(2)+'</td></tr>'}
-  h+=auto('Gaji kasar',num(s.gross))+auto('KWSP',r.kwsp)+auto('Perkeso',r.perkeso)+auto('SKBBK',r.skbbk)+auto('EIS',r.eis)+auto('PCB',pcbNow());
+  h+=auto('Gaji kasar',grossOf(s))+auto('KWSP',r.kwsp)+auto('Perkeso',r.perkeso)+auto('SKBBK',r.skbbk)+auto('EIS',r.eis)+auto('PCB',pcbNow());
   return seg+h+'<tr><td><b>Bersih</b></td><td><b>'+rm(takeHome())+'</b></td></tr></table><div class="sub">Gaji basic '+rm(basicPay())+'. KWSP dikira atas gaji kasar; Perkeso, EIS dan SKBBK atas gaji basic.</div></div>'+raiseCard();
 };
 PAGES.Goals=function(){
