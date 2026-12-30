@@ -125,7 +125,7 @@ if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventL
 </script>
 </head>
 <body>
-<header><div class="bar"><span class="brand"><i></i>Pengurusan Kewangan</span><span><span id="lastBackup" class="sub" style="margin-right:8px"></span><span id="status"></span> <button id="login" class="b" style="padding:5px 10px" onclick="login()">Log masuk</button></span></div></header>
+<header><div class="bar"><span class="brand"><i></i>Pengurusan Kewangan</span><span><span id="lastBackup" class="sub" style="display:inline-block;vertical-align:middle;text-align:right;margin-right:8px;font-size:11px;line-height:1.35;white-space:pre"></span><span id="status"></span> <button id="login" class="b" style="padding:5px 10px" onclick="login()">Log masuk</button></span></div></header>
 <nav id="nav"></nav>
 <div id="msg" class="sub neg" style="max-width:900px;margin:0 auto;padding:0 12px"></div>
 <main id="main"></main>
@@ -678,7 +678,7 @@ function go(t){tab=t;render();scrollTo(0,0)}
 function status(t){
   $('msg').textContent='';
   var el=$('status'), c='no', label='Tak sync';
-  if(t==='Disimpan ke Sheet'){c='ok';label='Dah sync'}
+  if(t==='Disimpan ke Sheet'){c='ok';label='Dah sync';store('planner.syncAt',new Date().toISOString());showBackup()}
   else if(/…$/.test(t)){c='busy';label='Sedang sync'}
   el.className=c; el.title=label; el.setAttribute('role','img'); el.setAttribute('aria-label',label);
 }
@@ -874,8 +874,8 @@ function backup(force){
 // Masa backup terakhir diambil dari folder Drive, jadi backup dari peranti lain pun dikira.
 var backupChecked=false;
 function showBackup(){
-  var t=read('planner.backupAt'), el=$('lastBackup');
-  el.textContent=t?'Backup terakhir: '+new Date(t).toLocaleString('ms-MY',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'Backup terakhir: belum ada';
+  var masa=function(t){return t?new Date(t).toLocaleString('ms-MY',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'belum ada'};
+  $('lastBackup').textContent='Sync: '+masa(read('planner.syncAt'))+'\nBackup: '+masa(read('planner.backupAt'));
 }
 function checkBackup(){
   return find(FOLDER_NAME,FOLDER_TYPE).then(function(f){
