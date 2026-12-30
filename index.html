@@ -108,7 +108,7 @@ nav .wide{display:none}
 .chart{display:flex;align-items:flex-end;gap:2px;height:140px}.chart button{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;color:var(--mute);font-size:10px}.chart button.on{background:var(--line)}.chart i{display:block}.chart em{font-style:normal;height:16px;text-align:center;white-space:nowrap}
 fieldset.time{border:0;margin:0;padding:0;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}fieldset.time legend{padding:0;font-size:12px;color:var(--mute)}
 .jadual{overflow-x:auto}.jadual th,.jadual td{white-space:nowrap;text-align:right;padding:6px 8px}.jadual tr>:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
-.settings{max-width:620px}.sgroup h3{margin:18px 4px 8px;font-size:14px;color:var(--mute)}
+.settings{max-width:620px}.sgroup{padding-top:2px;padding-bottom:2px;margin-bottom:8px}.sgroup>.fold[open]{padding-bottom:10px}
 .set{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 0;border-bottom:1px solid var(--line)}
 .set>span{flex:1 1 150px}.set .sub{display:block}.set input,.set select{flex:0 1 200px;width:auto;min-width:0;max-width:100%}
 .fold summary{display:flex;justify-content:space-between;gap:12px;padding:12px 0;cursor:pointer;font-weight:700}.fold summary .sub{font-weight:400}.fold summary span:first-child::before{content:'▸ '}.fold[open] summary span:first-child::before{content:'▾ '}.fold .card{box-shadow:none;padding:0;margin:0}
@@ -225,7 +225,12 @@ function has(e,k){return e[k]!=null&&e[k]!==''}
 function hasParts(e){return has(e,'fee')||has(e,'quest')||has(e,'tip')}
 function deduction(e){return r2(num(e.fee)*D.settings.feeRate)}
 function fpNet(e){return hasParts(e)?r2(num(e.fee)-deduction(e)+num(e.quest)+num(e.tip)):num(e.fp)}
-function payDay(s){var d=date(s);return addDays(s,9-(d.getDay()+6)%7)}   // Wednesday after the Mon-Sun week
+// Gaji Foodpanda: Rabu selepas minggu Isnin-Ahad. Kalau cuti umum, hari bekerja berikutnya.
+function payDay(s){
+  var p=addDays(s,9-(date(s).getDay()+6)%7), w;
+  while(D.holidays.indexOf(p)>=0||(w=date(p).getDay())===0||w===6)p=addDays(p,1);
+  return p;
+}
 function weekStart(s){return addDays(s,-((date(s).getDay()+6)%7))}
 // Status gaji FP seminggu: 1 = dah masuk, 0 = belum, undefined = ikut tarikh.
 function weekStatus(s){return D.settings['fpw_'+weekStart(s)]}
@@ -422,6 +427,8 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['1.8','30 Dis 2026',['Cuti umum Selangor masuk secara automatik']],
+  ['1.7','30 Dis 2026',['Cuti umum dengan nama dan hari','Gaji Foodpanda dianjak bila Rabu cuti umum','Tetapan dilipat ikut kumpulan']],
   ['1.6','30 Dis 2026',['Cuti umum Selangor 2026 dan 2027']],
   ['1.5','30 Dis 2026',['Halaman Tetapan direka semula','Amaran bil tertunggak dan bil dalam 7 hari','Tema: Auto, Cerah, Gelap']],
   ['1.4','30 Dis 2026',['Tab Bil: jumlah bil bulan semasa; bilangan pinjaman dibuang']],
@@ -630,26 +637,33 @@ function fold(id,title,note,body){
   return '<details class="fold"'+(OPEN[id]?' open':'')+' ontoggle="OPEN[\''+id+'\']=this.open"><summary><span>'+title+'</span><span class="sub">'+note+'</span></summary><div class="fbody">'+body+'</div></details>';
 }
 function line(title,note,control){return '<label class="set"><span><b>'+title+'</b><span class="sub">'+note+'</span></span>'+control+'</label>'}
-function group(title,body){return '<section class="sgroup"><h3>'+title+'</h3><div class="card">'+body+'</div></section>'}
+function group(id,title,note,body){return '<div class="card sgroup">'+fold(id,title,note,body)+'</div>'}
 function pickTheme(t){setTheme(t);render()}
 // Cuti umum Selangor. 2027: tarikh Raya, Deepavali dll. boleh berubah ikut pengisytiharan.
-var CUTI_SEL=('2026-01-01 2026-02-01 2026-02-02 2026-02-17 2026-02-18 2026-03-07 2026-03-21 2026-03-22 2026-03-23 2026-05-01 2026-05-27 2026-05-31 2026-06-01 2026-06-02 2026-06-17 2026-08-25 2026-08-31 2026-09-16 2026-11-08 2026-11-09 2026-12-11 2026-12-25 '+
-  '2027-01-01 2027-01-22 2027-02-06 2027-02-07 2027-02-08 2027-02-24 2027-03-10 2027-03-11 2027-05-01 2027-05-17 2027-05-20 2027-06-06 2027-06-07 2027-06-08 2027-08-15 2027-08-16 2027-08-31 2027-09-16 2027-10-28 2027-12-11 2027-12-25').split(' ');
-function cutiBelumAda(){return CUTI_SEL.filter(function(h){return D.holidays.indexOf(h)<0})}
-function addCuti(){var a=cutiBelumAda();if(!confirm('Tambah '+a.length+' cuti umum Selangor 2026 dan 2027?'))return;D.holidays=D.holidays.concat(a).sort();changed()}
+var CUTI_NAMA={'2026-01-01':'Tahun Baharu','2026-02-01':'Thaipusam','2026-02-02':'Cuti ganti Thaipusam','2026-02-17':'Tahun Baru Cina','2026-02-18':'Tahun Baru Cina (hari kedua)','2026-03-07':'Nuzul Al-Quran','2026-03-21':'Hari Raya Aidilfitri','2026-03-22':'Hari Raya Aidilfitri (hari kedua)','2026-03-23':'Cuti ganti Aidilfitri','2026-05-01':'Hari Pekerja','2026-05-27':'Hari Raya Haji','2026-05-31':'Hari Wesak','2026-06-01':'Keputeraan Agong','2026-06-02':'Cuti ganti Wesak','2026-06-17':'Awal Muharram','2026-08-25':'Maulidur Rasul','2026-08-31':'Hari Kebangsaan','2026-09-16':'Hari Malaysia','2026-11-08':'Deepavali','2026-11-09':'Cuti ganti Deepavali','2026-12-11':'Keputeraan Sultan Selangor','2026-12-25':'Krismas','2027-01-01':'Tahun Baharu','2027-01-22':'Thaipusam','2027-02-06':'Tahun Baru Cina','2027-02-07':'Tahun Baru Cina (hari kedua)','2027-02-08':'Cuti ganti Tahun Baru Cina','2027-02-24':'Nuzul Al-Quran','2027-03-10':'Hari Raya Aidilfitri','2027-03-11':'Hari Raya Aidilfitri (hari kedua)','2027-05-01':'Hari Pekerja','2027-05-17':'Hari Raya Haji','2027-05-20':'Hari Wesak','2027-06-06':'Awal Muharram','2027-06-07':'Keputeraan Agong','2027-06-08':'Cuti ganti Awal Muharram','2027-08-15':'Maulidur Rasul','2027-08-16':'Cuti ganti Maulidur Rasul','2027-08-31':'Hari Kebangsaan','2027-09-16':'Hari Malaysia','2027-10-28':'Deepavali','2027-12-11':'Keputeraan Sultan Selangor','2027-12-25':'Krismas'}, CUTI_SEL=Object.keys(CUTI_NAMA);
+function cutiRow(h){return '<div class="row"><div class="grow">'+(CUTI_NAMA[h]||'Cuti tambahan')+'<div class="sub">'+date(h).toLocaleDateString('ms-MY',{weekday:'long',day:'numeric',month:'short',year:'numeric'})+'</div></div><button class="l neg" onclick="delHoliday(\''+h+'\')">padam</button></div>'}
+// Masuk sendiri sekali sahaja (selepas sync), jadi cuti yang dipadam tak muncul balik.
+function autoCuti(){
+  if(!D||PENDING||D.settings.cuti2627)return;
+  D.holidays=D.holidays.concat(CUTI_SEL.filter(function(h){return D.holidays.indexOf(h)<0})).sort();
+  D.settings.cuti2627=1; changed();
+}
 PAGES.Setting=function(){
   var ym=D.settings.month;
   var gaji=line('Gaji default','Untuk bulan yang tak dipilih sendiri','<select onchange="setting(\'scenario\',+this.value)">'+scenOptions(D.settings.scenario)+'</select>')+
-    line('Tarikh gaji '+niceM(ym),'Tukar kalau masuk hari lain','<input type="date" value="'+payday(ym)+'" onchange="if(this.value){D.paydays[D.settings.month]=this.value;changed()}">')+
-    fold('cuti','Cuti umum',D.holidays.length+' tarikh',(cutiBelumAda().length?'<p><button class="b" onclick="addCuti()">Masukkan cuti Selangor 2026 dan 2027</button></p>':'')+D.holidays.slice().sort().map(function(h){return '<div class="row"><div class="grow">'+nice(h)+'</div><button class="l neg" onclick="delHoliday(\''+h+'\')">padam</button></div>'}).join('')+
-      '<label class="sub">Tambah cuti<input type="date" onchange="if(this.value&&D.holidays.indexOf(this.value)<0){D.holidays.push(this.value);changed()}"></label>');
+    line('Tarikh gaji '+niceM(ym),'Tukar kalau masuk hari lain','<input type="date" value="'+payday(ym)+'" onchange="if(this.value){D.paydays[D.settings.month]=this.value;changed()}">');
+  var semua=D.holidays.slice().sort(), depan=semua.filter(function(h){return h>=today()}), lepas=semua.filter(function(h){return h<today()});
+  var cuti=
+    '<label class="sub">Tambah cuti<input type="date" onchange="if(this.value&&D.holidays.indexOf(this.value)<0){D.holidays.push(this.value);changed()}"></label>'+
+    depan.map(cutiRow).join('')+(lepas.length?fold('cutilama','Cuti yang dah lepas',lepas.length+' tarikh',lepas.map(cutiRow).join('')):'');
   var phail=line('Sasaran sebulan','RM','<input type="number" inputmode="decimal" value="'+num(D.settings.fpTarget)+'" onchange="setting(\'fpTarget\',+this.value||0)">');
   var paparan='<div class="seg3" role="group" aria-label="Tema paparan">'+[['auto','Auto'],['light','Cerah'],['dark','Gelap']].map(function(o){return '<button aria-pressed="'+(getTheme()===o[0])+'" onclick="pickTheme(\''+o[0]+'\')">'+o[1]+'</button>'}).join('')+'</div>';
   var data='<div class="sub">Disimpan dalam Google Sheet "'+SHEET_NAME+'". Salinan harian dalam folder "'+FOLDER_NAME+'".</div>'+
     '<div class="actions"><button class="b" onclick="exportFile()">Muat turun salinan</button>'+(SHEET?'<a href="https://docs.google.com/spreadsheets/d/'+encodeURIComponent(SHEET)+'" target="_blank" rel="noopener">Buka Sheet</a>':'')+'</div>'+
     fold('import','Import data','guna sekali',importCard())+
     '<button class="l neg" onclick="logout()">Log keluar peranti ini</button>';
-  return '<div class="settings">'+group('Gaji',gaji)+group('P-Hailing',phail)+group('Paparan',paparan)+group('Data dan backup',data)+'</div>';
+  var tema={auto:'Auto',light:'Cerah',dark:'Gelap'}[getTheme()];
+  return '<div class="settings">'+group('gaji','Gaji','',gaji)+group('cuti','Cuti umum',depan.length+' akan datang',cuti)+group('phail','P-Hailing','Sasaran '+rm(num(D.settings.fpTarget)),phail)+group('paparan','Paparan',tema,paparan)+group('data','Data dan backup','',data)+'</div>';
 };
 
 // Amaran bil: ikut tarikh hari ini, bukan bulan yang sedang dipilih.
@@ -974,7 +988,7 @@ function sync(){
   if(busy){again=true;return}
   if(!token()){status(PENDING?'Belum sync - tekan Log masuk':'Tekan Log masuk untuk sync');return render()}
   busy=true; status(PENDING?'Menyimpan…':'Sync…');
-  var done=function(){busy=false;if(!backupChecked&&SHEET)checkBackup();if(again){again=false;sync()}};
+  var done=function(){busy=false;if(!backupChecked&&SHEET)checkBackup();if(again){again=false;sync()}else autoCuti()};
   (SHEET?Promise.resolve(SHEET):findSheet()).then(function(){
     if(!SHEET){status(D?'Belum ada Sheet - import data':'Import data');return render()}
     return readSheet().then(function(remote){
