@@ -119,6 +119,12 @@ fieldset.time{border:0;margin:0;padding:0;min-width:0;display:grid;grid-template
 #msg{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:30;max-width:460px;margin:0 auto;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid #d63b2f;box-shadow:0 6px 20px rgba(0,0,0,.2)}
 #msg:empty{display:none}
 @media(min-width:760px){#msg{bottom:20px}}
+.lsum .meter{margin:10px 0 4px}
+.loans{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-bottom:14px}.loan{margin:0;padding:14px 16px}
+.ltop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.ltop h3{margin:0;min-width:0;overflow-wrap:anywhere}.ltop b{font-size:18px;white-space:nowrap}.loan .meter{margin:8px 0}
+.lmeta{display:flex;justify-content:space-between;gap:10px;padding:1px 0}
+.lpay{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.pill{font-size:13px}.pill.ok{color:#1a9e5f;font-weight:700}.pill.late{color:#d63b2f;font-weight:700}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -451,6 +457,7 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['2.1','30 Dis 2026',['Tab Pinjaman direka semula']],
   ['2.0','30 Dis 2026',['Animasi bila tanda dah bayar dan bila buka atau tutup senarai','Mesej ralat terapung di bawah']],
   ['1.9','30 Dis 2026',['Senarai Bajet, Bil dan Pinjaman dilipat','Mesej ralat sambungan dalam BM']],
   ['1.8','30 Dis 2026',['Cuti umum Selangor masuk secara automatik']],
@@ -577,14 +584,29 @@ function byId(a,id){return a.filter(function(x){return x.id===id})[0]}
 function setPay(id,v){byId(D.items,id).pay=v;changed()}
 function baseAmt(id){var i=byId(D.items,id),v=window.prompt('Amaun biasa sebulan untuk '+i.name+' (RM)',i.amt);if(v===null||v.trim()===''||!isFinite(+v))return;i.amt=+v;changed()}
 function stopBill(id){var i=byId(D.items,id);if(!confirm('Berhentikan '+i.name+' selepas bulan ini? Sejarah disimpan.'))return;i.end=today().slice(0,7);changed()}
+function loanCard(l){
+  var it=l.i, x=l.x, ym=today().slice(0,7), pct=Math.round(100*x.paid/it.n), bayar='';
+  if(active(it,ym)){
+    var sudah=it.ticks[ym]===1, due=dayIn(ym,it.day), lewat=!sudah&&due<today(), i=LIST.push({kind:'item',it:it,ym:ym,name:it.name})-1;
+    bayar='<div class="lpay"><span class="pill '+(sudah?'ok':lewat?'late':'')+'">'+(sudah?'✓ '+niceM(ym)+' dah bayar':(lewat?'Lewat · ':'Perlu bayar ')+nice(due))+'</span>'+
+      '<button class="'+(sudah?'l':'b')+'" onclick="tick('+i+','+!sudah+')">'+(sudah?'Batal':'Tanda dah bayar')+'</button></div>';
+  }
+  return '<article class="card loan"><div class="ltop"><h3>'+esc(it.name)+'</h3><div class="right"><b>'+rm(x.balance)+'</b><div class="sub">baki</div></div></div>'+
+    '<div class="meter" role="img" aria-label="'+pct+'% dibayar"><i style="width:'+pct+'%"></i></div>'+
+    '<div class="lmeta sub"><span>'+x.paid+' daripada '+it.n+' dibayar</span><span>Habis '+niceM(x.end)+'</span></div>'+
+    '<div class="lmeta sub"><span>'+rm(it.amt)+' sebulan</span><button class="l neg" onclick="delLoan(\''+it.id+'\')">padam</button></div>'+bayar+'</article>';
+}
 PAGES['Loan List']=function(){
   var L=D.items.filter(function(i){return i.n}).map(function(i){return {i:i,x:loanInfo(i)}});
-  var run=L.filter(function(l){return l.x.left>0}).sort(function(a,b){return a.x.end<b.x.end?-1:1});
-  var last=run.length?run[run.length-1].x.end:null;
-  var h='<div class="grid">'+loanStat()+stat('Baki (ansuran)',rm(sum(run,function(l){return l.x.balance})))+stat('Ansuran sebulan',rm(sum(run,function(l){return num(l.i.amt)})))+stat('Habis (jadual biasa)',last?niceM(last):'Dah habis')+'</div>'+addFold('Loan','+ Tambah pinjaman')+'<div class="card sgroup">';
-  run.forEach(function(l){h+=fold('l-'+l.i.id,esc(l.i.name),rm(l.x.balance)+' · '+niceM(l.x.end),
-    '<div class="row"><div class="grow">'+l.x.paid+' / '+l.i.n+' dibayar<div class="sub">'+rm(l.i.amt)+' sebulan · habis '+niceM(l.x.end)+'</div><div class="meter"><i style="width:'+Math.round(100*l.x.paid/l.i.n)+'%"></i></div></div><button class="l neg" onclick="delLoan(\''+l.i.id+'\')">padam</button></div>')});
-  h+=(run.length?'':'<div class="sub">Tiada pinjaman berjalan.</div>')+'</div>';
+  var run=L.filter(function(l){return l.x.left>0}).sort(function(a,b){return a.x.end<b.x.end?-1:a.x.end>b.x.end?1:0});
+  var baki=sum(run,function(l){return l.x.balance}), sebulan=sum(run,function(l){return num(l.i.amt)});
+  var semua=sum(run,function(l){return l.i.n*num(l.i.amt)}), pct=semua?Math.max(0,Math.round(100*(semua-baki)/semua)):0;
+  var h=run.length?'<div class="card lsum"><div class="sub">Jumlah baki '+run.length+' pinjaman</div><div class="num">'+rm(baki)+'</div>'+
+    '<div class="meter"><i style="width:'+pct+'%"></i></div><div class="sub">'+pct+'% dah dibayar</div>'+
+    '<div class="duo"><div><span>Ansuran sebulan</span>'+rm(sebulan)+'</div><div style="text-align:right"><span>Bebas hutang (jadual biasa)</span>'+niceM(run[run.length-1].x.end)+'</div></div></div>'
+    :'<div class="card">Tiada pinjaman berjalan.</div>';
+  h+=addFold('Loan','+ Tambah pinjaman');
+  if(run.length)h+='<div class="sub" style="margin:0 4px 8px">Disusun ikut yang paling awal habis</div><div class="loans">'+run.map(loanCard).join('')+'</div>';
   var done=L.filter(function(l){return l.x.left<=0});
   if(done.length)h+='<div class="card sgroup">'+fold('l-done','Dah habis bayar',done.length+' pinjaman',done.map(function(l){return '<div class="row"><div class="grow">'+esc(l.i.name)+'</div><button class="l neg" onclick="delLoan(\''+l.i.id+'\')">padam</button></div>'}).join(''))+'</div>';
   return h;
