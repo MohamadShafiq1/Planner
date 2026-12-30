@@ -146,6 +146,7 @@ input.kod{-webkit-text-security:disc}
 .tg3>i{position:absolute;top:5px;z-index:1;width:16px;height:16px;border-radius:50%;background:#fff;pointer-events:none;left:calc(100%/6 - 8px + var(--i) * 100%/3);transition:left .18s}
 .tg3 button{position:relative;border:0;background:none;color:var(--mute);padding:28px 0 8px;font-size:11px}.tg3 button[aria-pressed=true]{color:var(--ink);font-weight:700}
 .tg3 button::before{content:'';position:absolute;top:11px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#ffffff90}
+.jam{max-width:1040px;margin:-6px auto 0;padding:0 16px 8px;font-size:13px;font-weight:600;color:var(--mute);text-align:center;font-variant-numeric:tabular-nums}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -163,7 +164,7 @@ if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventL
 </script>
 </head>
 <body>
-<header><div class="bar"><span class="brand"><img class="logo" src="icon-192.png?v=3" alt="">Urus Wang</span><span><span id="lastBackup" class="sub" style="display:inline-block;vertical-align:middle;text-align:right;margin-right:8px;font-size:11px;line-height:1.35;white-space:pre"></span><span id="status"></span> <button id="login" class="b" style="padding:5px 10px" onclick="login()">Log masuk</button></span></div></header>
+<header><div class="bar"><span class="brand"><img class="logo" src="icon-192.png?v=3" alt="">Urus Wang</span><span><span id="lastBackup" class="sub" style="display:inline-block;vertical-align:middle;text-align:right;margin-right:8px;font-size:11px;line-height:1.35;white-space:pre"></span><span id="status"></span> <button id="login" class="b" style="padding:5px 10px" onclick="login()">Log masuk</button></span></div><div id="jam" class="jam"></div></header>
 <nav id="nav"></nav>
 <div id="msg" class="sub neg" role="status"></div>
 <main id="main"></main>
@@ -484,6 +485,8 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['4.1','30 Dis 2026',['Hari, tarikh dan masa bergerak di atas']],
+  ['4.0','30 Dis 2026',['Tab Bil dan Pinjaman ikut bulan yang dipilih, sama macam Bajet']],
   ['3.9','30 Dis 2026',['Butiran bil dan pinjaman boleh diubah']],
   ['3.8','30 Dis 2026',['Kad pinjaman: ansuran dan baki sama besar, ada peratusan selesai']],
   ['3.7','30 Dis 2026',['Suis susunan Bil dikecilkan']],
@@ -602,21 +605,30 @@ function addForm(def){
 }
 function activeBills(){return D.items.filter(function(i){return !i.n&&i.on&&!(i.end&&i.end<today().slice(0,7))})}
 function runningLoans(){return D.items.filter(function(i){return i.n&&loanInfo(i).left>0})}
-function billStat(){return stat('Bilangan bil',activeBills().length,'bil bulanan aktif')}
 function loanStat(){return stat('Bilangan pinjaman',runningLoans().length,'termasuk BNPL, belum habis')}
-function totalBillStat(){
-  var ym=today().slice(0,7), a=activeBills().filter(function(i){return !i.first||i.first<=ym});
-  return stat('Total bil '+niceM(ym),rm(r2(sum(a,function(i){return amountOf(i,ym)}))),'bil bulanan, tak termasuk pinjaman');
+// Bayaran setiap bil/pinjaman dalam kitaran yang dipilih di atas: sama macam tab Bajet.
+function dalamKitaran(){
+  var p=period(), m={};
+  rowsUpTo(p.to).forEach(function(x){if(x.kind==='item'&&x.due>=p.from&&x.due<=p.to)(m[x.it.id]=m[x.it.id]||[]).push(x)});
+  return m;
+}
+function notaBayaran(x){
+  return x.paid?'<span class="ok">✓ '+nice(x.due)+'</span>':x.due<today()?'<span class="neg">Lewat · '+nice(x.due)+'</span>':'Perlu bayar '+nice(x.due);
 }
 PAGES.Items=function(){
-  var h='<div class="grid">'+billStat()+totalBillStat()+'</div>'+addFold('Bill','+ Tambah bil');
-  var bils=D.items.filter(function(i){return !i.n&&i.on&&!(i.end&&i.end<today().slice(0,7))}), susun=susunBil();
+  var K=dalamKitaran(), bulan=niceM(D.settings.month);
+  var bils=D.items.filter(function(i){return !i.n&&(K[i.id]||(i.on&&!(i.end&&i.end<today().slice(0,7))))}), susun=susunBil();
+  function jumlah(a){return r2(sum(a,function(i){return K[i.id]?tot(K[i.id]):0}))}
+  var ada=bils.filter(function(i){return K[i.id]});
+  var h='<div class="grid">'+stat('Bilangan bil',ada.length,'ada bayaran '+bulan)+stat('Total bil '+bulan,rm(jumlah(ada)),'tak termasuk pinjaman')+'</div>'+addFold('Bill','+ Tambah bil');
+  function nota(i){return K[i.id]?K[i.id].map(notaBayaran).join(' · '):'Tiada bayaran kitaran ni · hari '+i.day}
   var pil=['kat','bayar','tarikh'];
   h+='<div class="tg3" role="group" aria-label="Susun bil" style="--i:'+pil.indexOf(susun)+'"><s></s><i></i>'+['Kategori','Cara bayar','Tarikh'].map(function(t,n){return '<button aria-pressed="'+(susun===pil[n])+'" onclick="luncur(this,'+n+');setSusun(\''+pil[n]+'\')">'+t+'</button>'}).join('')+'</div>';
   if(susun==='tarikh'){
-    bils.map(function(i){return {i:i,due:dueBil(i)}}).sort(function(a,b){return (a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:0}).forEach(function(x,n){
+    var mula=function(i){return K[i.id]?K[i.id][0].due:'9'};
+    bils.slice().sort(function(a,b){return mula(a)<mula(b)?-1:mula(a)>mula(b)?1:0}).forEach(function(i,n){
       if(!n)h+='<div class="card sgroup">';
-      h+=barisBil(x.i,'bayar',x.due?(x.due<today()?'<span class="neg">Lewat · '+nice(x.due)+'</span>':'Perlu bayar '+nice(x.due))+(amountOf(x.i,x.due.slice(0,7))!==num(x.i.amt)?' · bulan tu '+rm(amountOf(x.i,x.due.slice(0,7))):''):'Tiada tarikh seterusnya');
+      h+=barisBil(i,'bayar',nota(i),K[i.id]);
     });
     return h+(bils.length?'</div>':'<div class="card">Tiada bil.</div>');
   }
@@ -624,7 +636,7 @@ PAGES.Items=function(){
     :GROUPS.map(function(k){return {id:'i-'+k,nama:bm(k),a:bils.filter(function(i){return groupOf(i.pay)===k})}});
   senarai.forEach(function(g){
     g.a.sort(function(a,b){return a.day-b.day});
-    h+='<div class="card sgroup">'+fold(g.id,g.nama,g.a.length+' bil · '+rm(tot(g.a)),g.a.map(function(i){return barisBil(i,susun,'Hari '+i.day+(i.end?' · berhenti selepas '+niceM(i.end):''))}).join('')||'<div class="sub">Tiada bil.</div>')+'</div>';
+    h+='<div class="card sgroup">'+fold(g.id,g.nama,g.a.length+' bil · '+rm(jumlah(g.a)),g.a.map(function(i){return barisBil(i,susun,nota(i)+(i.end?' · berhenti selepas '+niceM(i.end):''),K[i.id])}).join('')||'<div class="sub">Tiada bil.</div>')+'</div>';
   });
   return h;
 };
@@ -644,18 +656,12 @@ function setSusunBajet(el){
   var v=el.getAttribute('aria-checked')!=='true';
   el.setAttribute('aria-checked',v); store('planner.susunBajet',v?'tarikh':'bayar'); setTimeout(render,180);
 }
-// Tarikh bil belum dibayar yang pertama, bermula bulan ni.
-function dueBil(it){
-  var m=mi(today().slice(0,7));
-  for(var k=0;k<13;k++){var ym=ymi(m+k); if(active(it,ym)&&it.ticks[ym]!==1)return dayIn(ym,it.day)}
-  return '';
-}
-function barisBil(i,susun,nota){
+function barisBil(i,susun,nota,bayaran){
   if(EDIT===i.id)return '<div class="row">'+borangUbah(i)+'</div>';
   var pilih=susun==='kat'
     ?'<select aria-label="Kategori '+esc(i.name)+'" class="pilih" onchange="setKat(\''+i.id+'\',this.value)">'+KAT.map(function(t,n){return '<option value="'+(n+1)+'"'+(katOf(i)===n+1?' selected':'')+'>'+t+'</option>'}).join('')+'</select>'
     :'<select aria-label="Bayar dari '+esc(i.name)+'" class="pilih" onchange="setPay(\''+i.id+'\',this.value)">'+['Salary','FP SF','Others'].map(function(p){return '<option value="'+p+'"'+(p===i.pay?' selected':'')+'>'+bm(p)+'</option>'}).join('')+'</select>';
-  return '<div class="row"><div class="grow">'+esc(i.name)+'<div class="sub">'+nota+'</div>'+pilih+'</div><div class="right">'+rm(i.amt)+'<br><button class="l" onclick="ubahItem(\''+i.id+'\')">ubah</button> <button class="l" onclick="stopBill(\''+i.id+'\')">henti</button></div></div>';
+  return '<div class="row"><div class="grow">'+esc(i.name)+'<div class="sub">'+nota+'</div>'+pilih+'</div><div class="right">'+rm(bayaran?tot(bayaran):i.amt)+'<br><button class="l" onclick="ubahItem(\''+i.id+'\')">ubah</button> <button class="l" onclick="stopBill(\''+i.id+'\')">henti</button></div></div>';
 }
 function addItem(){
   var t=$('a_type').value,name=$('a_name').value.trim(),amt=num($('a_amt').value),due=$('a_due').value,pay=$('a_pay').value,n=parseInt($('a_n').value,10);
@@ -709,20 +715,15 @@ function simpanUbah(id){
   EDIT=null; changed();
 }
 function stopBill(id){var i=byId(D.items,id);if(!confirm('Berhentikan '+i.name+' selepas bulan ini? Sejarah disimpan.'))return;i.end=today().slice(0,7);changed()}
-// Tarikh bayaran seterusnya: bulan ni kalau belum dibayar, kalau dah bayar pergi bulan depan.
-function nextDue(it){
-  var ym=today().slice(0,7);
-  if(it.first>ym)ym=it.first; else if(it.ticks[ym]===1)ym=ymi(mi(ym)+1);
-  return dayIn(ym,it.day);
-}
-function loanCard(l){
-  var it=l.i, x=l.x, ym=today().slice(0,7), pct=Math.round(100*x.paid/it.n), bayar='';
+function loanCard(l,K){
+  var it=l.i, x=l.x, pct=Math.round(100*x.paid/it.n), bayar='';
   if(EDIT===it.id)return '<article class="card loan">'+borangUbah(it)+'</article>';
-  if(active(it,ym)){
-    var sudah=it.ticks[ym]===1, due=dayIn(ym,it.day), lewat=!sudah&&due<today(), i=LIST.push({kind:'item',it:it,ym:ym,name:it.name})-1;
-    bayar='<div class="lpay"><span class="pill '+(sudah?'ok':lewat?'late':'')+'">'+(sudah?'✓ '+niceM(ym)+' dah bayar':(lewat?'Lewat · ':'Perlu bayar ')+nice(due))+'</span>'+
+  (K[it.id]||[]).forEach(function(b){
+    var sudah=b.paid, lewat=!sudah&&b.due<today(), i=LIST.push(b)-1;
+    bayar+='<div class="lpay"><span class="pill '+(sudah?'ok':lewat?'late':'')+'">'+(sudah?'✓ '+nice(b.due)+' dah bayar':(lewat?'Lewat · ':'Perlu bayar ')+nice(b.due))+'</span>'+
       '<button class="'+(sudah?'l':'b')+'" onclick="tick('+i+','+!sudah+')">'+(sudah?'Batal':'Tanda dah bayar')+'</button></div>';
-  }
+  });
+  if(!bayar)bayar='<div class="lpay"><span class="sub">Tiada bayaran kitaran ni</span></div>';
   return '<article class="card loan"><div class="ltop"><h3>'+esc(it.name)+'</h3><span style="white-space:nowrap"><button class="l" onclick="ubahItem(\''+it.id+'\')">ubah</button> <button class="l neg" onclick="delLoan(\''+it.id+'\')">padam</button></span></div>'+
     '<div class="duo" style="margin-top:6px"><div><span>Sebulan</span><b style="font-size:17px">'+rm(it.amt)+'</b></div><div style="text-align:right"><span>Baki</span><b style="font-size:17px">'+rm(x.balance)+'</b></div></div>'+
     '<div class="meter" role="img" aria-label="'+pct+'% dibayar"><i style="width:'+pct+'%"></i></div>'+
@@ -731,16 +732,18 @@ function loanCard(l){
 }
 PAGES['Loan List']=function(){
   var L=D.items.filter(function(i){return i.n}).map(function(i){return {i:i,x:loanInfo(i)}});
-  var run=L.filter(function(l){return l.x.left>0}).sort(function(a,b){var p=nextDue(a.i),q=nextDue(b.i);return p<q?-1:p>q?1:0});
-  var baki=sum(run,function(l){return l.x.balance}), sebulan=sum(run,function(l){return num(l.i.amt)});
+  var K=dalamKitaran(), mula=function(l){return K[l.i.id]?K[l.i.id][0].due:'9'};
+  var run=L.filter(function(l){return l.x.left>0});
+  var papar=L.filter(function(l){return l.x.left>0||K[l.i.id]}).sort(function(a,b){return mula(a)<mula(b)?-1:mula(a)>mula(b)?1:0});
+  var baki=sum(run,function(l){return l.x.balance}), sebulan=sum(papar,function(l){return K[l.i.id]?tot(K[l.i.id]):0});
   var semua=sum(run,function(l){return l.i.n*num(l.i.amt)}), pct=semua?Math.max(0,Math.round(100*(semua-baki)/semua)):0;
   var h=run.length?'<div class="card lsum"><div class="sub">Jumlah baki '+run.length+' pinjaman</div><div class="num">'+rm(baki)+'</div>'+
     '<div class="meter"><i style="width:'+pct+'%"></i></div><div class="sub">'+pct+'% dah dibayar</div>'+
-    '<div class="duo"><div><span>Ansuran sebulan</span>'+rm(sebulan)+'</div><div style="text-align:right"><span>Bebas hutang (jadual biasa)</span>'+niceM(run.map(function(l){return l.x.end}).sort().pop())+'</div></div></div>'
+    '<div class="duo"><div><span>Ansuran '+niceM(D.settings.month)+'</span>'+rm(sebulan)+'</div><div style="text-align:right"><span>Bebas hutang (jadual biasa)</span>'+niceM(run.map(function(l){return l.x.end}).sort().pop())+'</div></div></div>'
     :'<div class="card">Tiada pinjaman berjalan.</div>';
   h+=addFold('Loan','+ Tambah pinjaman');
-  if(run.length)h+='<div class="sub" style="margin:0 4px 8px">Disusun ikut tarikh bayaran seterusnya</div><div class="loans">'+run.map(loanCard).join('')+'</div>';
-  var done=L.filter(function(l){return l.x.left<=0});
+  if(papar.length)h+='<div class="sub" style="margin:0 4px 8px">Ikut tarikh bayaran '+niceM(D.settings.month)+'. Baki dan peratus ialah kedudukan terkini.</div><div class="loans">'+papar.map(function(l){return loanCard(l,K)}).join('')+'</div>';
+  var done=L.filter(function(l){return l.x.left<=0&&!K[l.i.id]});
   if(done.length)h+='<div class="card sgroup">'+fold('l-done','Dah habis bayar',done.length+' pinjaman',done.map(function(l){return '<div class="row"><div class="grow">'+esc(l.i.name)+'</div><button class="l neg" onclick="delLoan(\''+l.i.id+'\')">padam</button></div>'}).join(''))+'</div>';
   return h;
 };
@@ -1326,6 +1329,12 @@ document.addEventListener('visibilitychange',function(){
   render(); showBackup(); sync();
 })();
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&token())sync()});
+// Hari, tarikh dan masa yang bergerak.
+function detik(){
+  var d=new Date();
+  $('jam').textContent=d.toLocaleDateString('ms-MY',{weekday:'long',day:'numeric',month:'short',year:'numeric'})+' · '+d.toLocaleTimeString('ms-MY',{hour:'numeric',minute:'2-digit',second:'2-digit'});
+}
+detik(); setInterval(detik,1000);
 window.addEventListener('online',function(){sync()});
 window.addEventListener('offline',function(){status('Tiada internet')});
 /* ---------- versi baru ---------- */
