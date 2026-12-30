@@ -128,6 +128,7 @@ fieldset.time{border:0;margin:0;padding:0;min-width:0;display:grid;grid-template
 .cyc{display:flex;align-items:center;gap:6px;margin-bottom:10px;font-size:13px}.cyc>div{flex:1;min-width:0;text-align:center}.cyc button{width:34px;height:34px;flex:none;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px}.cyc select{flex:none;width:auto;font-size:12px;padding:6px}
 .terkunci>*:not(#kunciSkrin){visibility:hidden}#kunciSkrin{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}#kunciKod{width:200px;font-size:28px;letter-spacing:10px;text-align:center}
 .versi{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px}.versi button{flex:none}
+input.kod{-webkit-text-security:disc}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -460,6 +461,7 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['2.7','30 Dis 2026',['Kotak passcode tak lagi tunjuk cadangan kata laluan']],
   ['2.6','30 Dis 2026',['Butang Muat semula dan tarikh kemas kini terakhir']],
   ['2.5','30 Dis 2026',['Kunci passcode 6 digit']],
   ['2.4','30 Dis 2026',['Pemilih cycle kecil di setiap page']],
@@ -1151,7 +1153,7 @@ function semakKod(kod){
 function kunci(){
   if(!kunciData()||document.getElementById('kunciSkrin'))return;
   var d=document.createElement('div'); d.id='kunciSkrin'; d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true');
-  d.innerHTML='<div><h2>Masukkan passcode</h2><input id="kunciKod" type="password" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="Passcode 6 digit"><p id="kunciMsg" class="neg" role="alert"></p><button class="l" id="kunciLupa">Lupa passcode</button></div>';
+  d.innerHTML='<div><h2>Masukkan passcode</h2><input id="kunciKod" class="kod" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore maxlength="6" aria-label="Passcode 6 digit"><p id="kunciMsg" class="neg" role="alert"></p><button class="l" id="kunciLupa">Lupa passcode</button></div>';
   document.body.appendChild(d); document.body.classList.add('terkunci');
   var box=document.getElementById('kunciKod'); box.focus();
   box.oninput=function(){
@@ -1178,7 +1180,7 @@ function buangKod(){
 }
 function borangKod(){
   var ada=!!kunciData();
-  function box(id,label){return '<label>'+label+'<input id="'+id+'" type="password" inputmode="numeric" autocomplete="off" maxlength="6"></label>'}
+  function box(id,label){return '<label>'+label+'<input id="'+id+'" class="kod" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore maxlength="6"></label>'}
   return '<div class="sub">Kunci skrin untuk phone ni sahaja. Diminta bila buka app, atau selepas 5 minit ditinggalkan.</div><div class="form" style="margin-top:8px">'+
     (ada?box('k_lama','Passcode sekarang'):'')+box('k_baru','Passcode baru (6 digit)')+box('k_ulang','Ulang passcode baru')+
     '<button class="b" onclick="simpanKod()">'+(ada?'Tukar passcode':'Hidupkan passcode')+'</button>'+(ada?'<button class="l neg" onclick="buangKod()">Buang passcode</button>':'')+'</div>';
