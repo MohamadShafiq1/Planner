@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#eef0f6">
+<title>Pengurusan Kewangan</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#14213d;--mute:#6b7590;--bg:#eef0f6;--card:#fff;--line:#eceef5;--acc:#4350d6;--left:#e5688a}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;padding-bottom:88px}
+header{position:sticky;top:0;z-index:3;background:rgba(238,240,246,.94);backdrop-filter:blur(8px)}
+.bar{max-width:1040px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;padding:12px 16px}
+.brand{font-weight:800;font-size:17px;display:flex;align-items:center;gap:8px}
+.brand i{width:26px;height:26px;border-radius:9px;background:linear-gradient(135deg,var(--acc),var(--left))}
+#status.ok,#status.busy,#status.no{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:middle}
+#status.ok{background:#1a9e5f}#status.busy{background:#f0a020}#status.no{background:#d63b2f}
+main,#msg{max-width:1040px;margin:0 auto;padding:0 14px}
+.card{background:var(--card);border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 8px 24px rgba(20,33,61,.06)}
+h3{margin:0 0 10px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.grid .card{margin:0;padding:15px}
+.big{font-size:21px;font-weight:800;letter-spacing:-.3px}
+.sub{font-size:12px;color:var(--mute)}
+.neg{color:#c0392b}
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.row .grow{flex:1;min-width:0}
+.week{padding:12px 0;border-top:1px solid var(--line)}.week label{display:block;margin-top:8px}.week select{margin-top:3px}
+.wtop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
+.right{text-align:right;white-space:nowrap;font-weight:600}
+.paid .nm,.paid .grow .sub,.paid .right{opacity:.5}
+.tag{display:inline-block;margin-left:6px;font-size:10px;font-weight:800;color:#0f6b4b;background:#def3ea;border-radius:999px;padding:2px 8px;vertical-align:middle}
+input,select{font:inherit;font-size:16px;padding:9px 11px;border:1px solid #dde0ec;border-radius:12px;width:100%;background:#fff;color:var(--ink)}
+input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--acc)}
+button{font:inherit;cursor:pointer}
+button.b{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:14px;font-weight:600}
+button.l{background:none;border:0;color:var(--acc);padding:4px;font-size:13px}
+:focus-visible{outline:3px solid #9aa3f0;outline-offset:2px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;align-items:end}
+.form label{font-size:12px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:7px 4px;border-top:1px solid var(--line);text-align:right}
+td:first-child,th:first-child{text-align:left}
+.meter{height:7px;background:var(--line);border-radius:9px;margin-top:6px;overflow:hidden}
+.meter i{display:block;height:7px;background:var(--acc);border-radius:9px}
+.pick{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.pick select{width:auto;padding:4px 8px;font-size:13px;margin-top:4px}
+.pick>button.b{width:40px;height:40px;padding:0;background:#fff;color:var(--ink);box-shadow:0 4px 12px rgba(20,33,61,.08);font-size:20px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;justify-content:space-around;background:#fff;box-shadow:0 -6px 20px rgba(20,33,61,.08);padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+nav button{border:0;background:none;color:var(--mute);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 10px;border-radius:14px}
+nav button.on{color:var(--acc);background:#eceefc;font-weight:700}
+nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav .wide{display:none}
+.cols{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.cols>.card{margin:0}
+.block{margin-bottom:14px}
+.hero{display:flex;gap:18px;align-items:center}
+.hero svg{width:116px;height:116px;flex:none}
+.hero .num{font-size:30px;font-weight:800;letter-spacing:-1px;line-height:1.15}
+.hero select{width:auto;margin-top:10px;font-size:13px;padding:6px 10px}
+.wallet{border-radius:16px;padding:14px 16px;color:#fff;min-height:96px;display:flex;flex-direction:column;justify-content:space-between}
+.wallet b{font-size:22px}
+.wallet span{font-size:12px;opacity:.9}
+.duo{display:flex;justify-content:space-between;gap:10px;margin-top:12px}
+.duo>div{flex:1;font-weight:700;font-size:14px}
+.duo span{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.next{background:linear-gradient(150deg,#4350d6,#2f389f);color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.next .sub{color:#d9dcfb}
+.next .big{font-size:26px}
+.next button.b{background:#fff;color:var(--acc);align-self:flex-start}
+.bars{display:flex;justify-content:space-between;align-items:flex-end;gap:6px;height:150px}
+.bars button{flex:1;height:100%;border:0;background:none;padding:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;color:var(--mute);font-size:11px}
+.bars i{width:12px;display:block;border-radius:3px}
+.bars i.u{background:var(--left);border-radius:6px 6px 3px 3px}
+.bars i.p{background:var(--acc)}
+.bars em{font-style:normal;margin-top:5px}
+.bars button.on em{color:var(--ink);font-weight:800}
+.key{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:10px}
+.key i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+@media(min-width:760px){
+ body{padding-bottom:30px}
+ nav{position:static;box-shadow:none;background:none;justify-content:flex-start;gap:4px;max-width:1040px;margin:0 auto 10px;padding:0 14px;flex-wrap:wrap}
+ nav button{flex-direction:row;font-size:14px;padding:8px 14px;border-radius:999px}
+ nav svg{display:none}
+ nav button.on{background:var(--ink);color:#fff}
+ nav .wide{display:flex}
+ nav .narrow{display:none}
+ header{position:static}
+ .c2{grid-template-columns:1.1fr 1fr}
+ .c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+:root[data-theme=dark]{color-scheme:dark;--ink:#e8eaf4;--mute:#9aa3bd;--bg:#0f1320;--card:#1a2033;--line:#2a3149;--acc:#8b95ff;--left:#f07f9d}
+[data-theme=dark] header{background:rgba(15,19,32,.94)}
+[data-theme=dark] .card:not(.next){box-shadow:none}
+[data-theme=dark] input,[data-theme=dark] select{background:#232a41;border-color:#39415e}
+[data-theme=dark] nav{background:#1a2033;box-shadow:0 -1px 0 var(--line)}
+[data-theme=dark] nav button.on{background:#2a3154}
+[data-theme=dark] button.b{color:#10142a}
+[data-theme=dark] .pick>button.b{background:var(--card);color:var(--ink)}
+[data-theme=dark] .next button.b{background:#fff;color:#2f389f}
+[data-theme=dark] .neg{color:#ff8a7a}
+[data-theme=dark] .tag{color:#8fe3bd;background:#163d2f}
+@media(min-width:760px){[data-theme=dark] nav{background:none;box-shadow:none}[data-theme=dark] nav button.on{background:var(--ink);color:var(--bg)}}
+.seg{display:flex;gap:8px;margin-bottom:14px}.seg button{flex:1;padding:11px;border-radius:999px;border:2px solid var(--c);background:none;color:var(--c);font-weight:700}.seg button[aria-pressed=true]{background:var(--c);color:#fff}
+.chart{display:flex;align-items:flex-end;gap:2px;height:140px}.chart button{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;color:var(--mute);font-size:10px}.chart button.on{background:var(--line)}.chart i{display:block}.chart em{font-style:normal;height:16px;text-align:center;white-space:nowrap}
+fieldset.time{border:0;margin:0;padding:0;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}fieldset.time legend{padding:0;font-size:12px;color:var(--mute)}
+.jadual{overflow-x:auto}.jadual th,.jadual td{white-space:nowrap;text-align:right;padding:6px 8px}.jadual tr>:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+</style>
+<script>
+// Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
+function getTheme(){try{return localStorage.getItem('planner.theme')||'auto'}catch(e){return 'auto'}}
+function applyTheme(t){
+  t=t||getTheme();
+  var dark=t==='dark'||(t==='auto'&&!!window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+  if(document.documentElement)document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  var m=document.querySelector('meta[name="theme-color"]');
+  if(m&&m.setAttribute)m.setAttribute('content',dark?'#0f1320':'#eef0f6');
+}
+function setTheme(t){try{localStorage.setItem('planner.theme',t)}catch(e){}applyTheme(t)}
+applyTheme();
+if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){applyTheme()});
+</script>
+</head>
+<body>
+<header><div class="bar"><span class="brand"><i></i>Pengurusan Kewangan</span><span><span id="lastBackup" class="sub" style="margin-right:8px"></span><span id="status"></span> <button id="login" class="b" style="padding:5px 10px" onclick="login()">Log masuk</button></span></div></header>
+<nav id="nav"></nav>
+<div id="msg" class="sub neg" style="max-width:900px;margin:0 auto;padding:0 12px"></div>
+<main id="main"></main>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+var D=null, tab='Dashboard', fpMonth=null, fpDate=null;
+var TABS=['Dashboard','Budget','Items','Loan List','FP SF','Income','Goals','Setting'];
+
+/* ---------- helpers ---------- */
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+function r2(n){return Math.round((n+1e-9)*100)/100}
+function rm(n){return (n<0?'-':'')+'RM '+Math.abs(r2(n)).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function num(v){var n=parseFloat(v);return isFinite(n)?n:0}
+function pad(n){return (n<10?'0':'')+n}
+function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function date(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+(p[2]||1))}
+function today(){return iso(new Date())}
+function mi(ym){var p=ym.split('-');return +p[0]*12+ +p[1]-1}
+function ymi(i){return Math.floor(i/12)+'-'+pad(i%12+1)}
+function nice(s){return date(s).toLocaleDateString('ms-MY',{day:'numeric',month:'short',year:'numeric'})}
+function niceM(ym){return date(ym).toLocaleDateString('ms-MY',{month:'short',year:'numeric'})}
+function addDays(s,n){var d=date(s);d.setDate(d.getDate()+n);return iso(d)}
+function uid(){return 'x'+Date.now().toString(36)+Math.floor(Math.random()*999)}
+function sum(a,f){return r2(a.reduce(function(t,x){return t+f(x)},0))}
+
+/* ---------- periods (same rules as the Excel file) ---------- */
+function dayIn(ym,day){var d=date(ym);var last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return ym+'-'+pad(Math.min(day,last))}
+function payday(ym){
+  if(D.paydays[ym])return D.paydays[ym];
+  var s=dayIn(ym,D.settings.payDay), w;
+  while((w=date(s).getDay())===0||w===6||D.holidays.indexOf(s)>=0)s=addDays(s,-1);
+  return s;
+}
+// A month's salary cycle runs from the previous month's payday to the day before this month's payday.
+function period(){
+  var m=D.settings.month;
+  if(D.settings.view==='month')return {from:m+'-01',to:dayIn(m,31)};
+  return {from:payday(ymi(mi(m)-1)),to:addDays(payday(m),-1)};
+}
+
+/* ---------- bills and loans ---------- */
+function loanEnd(it){return ymi(mi(it.first)+it.n-1)}
+function active(it,ym){
+  if(it.end&&ym>it.end)return false;
+  if(it.n)return ym>=it.first&&ym<=loanEnd(it);
+  if(it.ticks[ym]!=null)return true;
+  return ym>='2027-01'&&!!it.on&&(!it.first||ym>=it.first);
+}
+function amountOf(it,ym){return it.over&&it.over[ym]!=null?num(it.over[ym]):num(it.amt)}
+function rowsUpTo(to){
+  var out=[];
+  D.items.forEach(function(it){
+    for(var i=mi('2026-01');i<=mi(to.slice(0,7));i++){
+      var ym=ymi(i); if(!active(it,ym))continue;
+      out.push({kind:'item',it:it,ym:ym,name:it.name,type:it.type,pay:it.pay,due:dayIn(ym,it.day),amt:amountOf(it,ym),paid:it.ticks[ym]===1});
+    }
+  });
+  D.oneoffs.forEach(function(o){out.push({kind:'one',o:o,name:o.name,type:'One-off',pay:o.pay,due:o.due,amt:num(o.amt),paid:!!o.paid})});
+  return out.sort(function(a,b){return a.due<b.due?-1:a.due>b.due?1:0});
+}
+// Budget: everything due in the period, plus unpaid items from earlier.
+function budget(){
+  var p=period();
+  return rowsUpTo(p.to).filter(function(x){return x.pay!=='Overdue'&&x.due<=p.to&&(x.due>=p.from||!x.paid)})
+    .sort(function(a,b){return (a.paid?1:0)-(b.paid?1:0)});
+}
+function carried(){
+  var p=period();
+  var out=rowsUpTo(p.to).filter(function(x){return x.pay==='Overdue'&&!x.paid&&x.due<=p.to});
+  D.overdue.forEach(function(v){if(!v.paid)out.push({kind:'over',v:v,name:v.name,type:'Overdue',pay:'Overdue',due:'',amt:num(v.amt),paid:false})});
+  return out;
+}
+function payNext(){
+  var limit=addDays(today(),7), first=D.payfirst;
+  function rank(x){var i=first.indexOf(x.name);return i<0?99:i}
+  return rowsUpTo(limit.slice(0,7)).filter(function(x){return x.pay!=='Overdue'&&!x.paid&&x.due<=limit})
+    .sort(function(a,b){return rank(a)-rank(b)||(a.due<b.due?-1:a.due>b.due?1:0)});
+}
+function loanInfo(it){
+  var paid=it.pre||0;
+  Object.keys(it.ticks).forEach(function(m){if(it.ticks[m]===1&&m>='2026-01')paid++});
+  var left=it.n-paid;
+  return {paid:paid,left:left,balance:r2(left*num(it.amt)),end:loanEnd(it)};
+}
+
+/* ---------- FP SF ---------- */
+function has(e,k){return e[k]!=null&&e[k]!==''}
+function hasParts(e){return has(e,'fee')||has(e,'quest')||has(e,'tip')}
+function deduction(e){return r2(num(e.fee)*D.settings.feeRate)}
+function fpNet(e){return hasParts(e)?r2(num(e.fee)-deduction(e)+num(e.quest)+num(e.tip)):num(e.fp)}
+function payDay(s){var d=date(s);return addDays(s,9-(d.getDay()+6)%7)}   // Wednesday after the Mon-Sun week
+function weekStart(s){return addDays(s,-((date(s).getDay()+6)%7))}
+// Status gaji FP seminggu: 1 = dah masuk, 0 = belum, undefined = ikut tarikh.
+function weekStatus(s){return D.settings['fpw_'+weekStart(s)]}
+function setWeek(w,v){if(v==='')delete D.settings['fpw_'+w];else D.settings['fpw_'+w]=+v;changed()}
+function weekSelect(w){
+  var v=weekStatus(w), auto=payDay(w)>today()?'belum sampai tarikh':'dikira dah terima';
+  return '<select aria-label="Gaji Foodpanda minggu '+nice(w)+'" onchange="setWeek(\''+w+'\',this.value)">'+
+    [['','Auto: '+auto],['1','Sudah terima'],['0','Belum terima']].map(function(o){return '<option value="'+o[0]+'"'+(String(v===undefined?'':v)===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>';
+}
+function monthStats(ym){
+  var t={fp:0,sf:0,ded:0,h:0,days:0,fpPend:0,sfPend:0,cash:0,weeks:{},keys:[]};
+  Object.keys(D.fp).filter(function(k){return k.slice(0,7)===ym}).sort().forEach(function(k){
+    var e=D.fp[k], f=fpNet(e), s=num(e.sf), c=num(e.sfcash);
+    t.keys.push(k); t.fp+=f; t.sf+=s; t.cash+=c; t.ded+=deduction(e); t.h+=num(e.hours); if(f+s>0)t.days++;
+    // "Money in?": 1 = arrived, 0 = late, blank = follow the expected pay date.
+    var late=function(expected){return has(e,'in')?String(e['in'])==='0':expected>today()};
+    var wk=weekStatus(k);
+    if((hasParts(e)||has(e,'fp'))&&(wk===undefined?((has(e,'sf')||c)?payDay(k)>today():late(payDay(k))):wk===0))t.fpPend+=f;
+    if((has(e,'sf')||c)&&late(e.cashout==='Same day'?k:addDays(k,1)))t.sfPend+=s-c;
+    var w=addDays(k,-((date(k).getDay()+6)%7)); var v=t.weeks[w]=t.weeks[w]||{fp:0,sf:0,h:0,d:0}; v.fp+=f; v.sf+=s; v.h+=num(e.hours); v.d+=deduction(e);
+  });
+  t.total=r2(t.fp+t.sf); t.received=r2(t.total-t.fpPend-t.sfPend);
+  return t;
+}
+
+/* ---------- rows ---------- */
+var NAMA={'Salary':'Gaji','FP SF':'P-Hailing','Others':'Lain-lain','Overdue':'Tertunggak','Bill':'Bil','Loan':'Pinjaman','One-off':'Sekali','BNPL':'BNPL','Same day':'Hari sama','Next day':'Hari esok'};
+function bm(v){return NAMA[v]||v}
+var LIST=[];
+var GROUPS=['FP SF','Salary','Others'];
+function groupOf(p){return p==='FP SF'||p==='Salary'?p:'Others'}
+function billRow(x){
+  var i=LIST.push(x)-1, late=!x.paid&&x.due&&x.due<today();
+  var star=D.payfirst.indexOf(x.name)>=0?'★ ':'';
+  return '<div class="row '+(x.paid?'paid':'')+'"><input type="checkbox" aria-label="Dah bayar: '+esc(x.name)+'" '+(x.paid?'checked':'')+' onchange="tick('+i+',this.checked)">'+
+   '<div class="grow"><span class="nm">'+star+esc(x.name)+'</span>'+(x.paid?' <span class="tag">DAH BAYAR</span>':'')+'<div class="sub '+(late?'neg':'')+'">'+(x.due?nice(x.due):'Dibawa ke depan')+' · '+esc(bm(x.type))+' · '+esc(bm(x.pay))+'</div></div>'+
+   '<div class="right">'+rm(x.amt)+(x.kind==='item'?'<br><button class="l" onclick="editAmt('+i+')">ubah</button>':'')+(x.kind==='one'||x.kind==='over'?'<br><button class="l neg" onclick="delBill('+i+')">padam</button>':'')+'</div></div>';
+}
+function tick(i,on){
+  var x=LIST[i];
+  if(x.kind==='item')x.it.ticks[x.ym]=on?1:0; else (x.o||x.v).paid=on?1:0;
+  changed();
+}
+function editAmt(i){
+  var x=LIST[i];
+  var v=window.prompt('Amaun '+x.name+' untuk '+niceM(x.ym)+' sahaja (RM)',x.amt);
+  if(v===null||v.trim()===''||!isFinite(+v))return;
+  x.it.over=x.it.over||{}; x.it.over[x.ym]=+v; changed();
+}
+function sure(what){return confirm('Padam '+what+'?\n\nTak boleh undo.')}
+function delBill(i){
+  var x=LIST[i]; if(!sure(x.name+' ('+rm(x.amt)+')'))return;
+  if(x.kind==='one')D.oneoffs=D.oneoffs.filter(function(o){return o!==x.o});
+  else D.overdue=D.overdue.filter(function(o){return o!==x.v});
+  changed();
+}
+var PLAT={fp:{name:'Foodpanda',color:'#d70f64',keys:['fee','quest','tip','fp']},sf:{name:'ShopeeFood',color:'#f57c00',keys:['sf','sfcash','cashout','in']}};
+var plat='fp', dayPick=null;
+function hasPlat(e,p){return !!e&&PLAT[p].keys.some(function(k){return k!=='in'&&k!=='cashout'&&has(e,k)})}
+function setPlat(p){plat=p;render()}
+// Padam data satu platform sahaja; data platform satu lagi kekal.
+function delDay(k){
+  if(!sure('rekod '+PLAT[plat].name+' '+nice(k)))return;
+  var e=D.fp[k]; if(!e)return;
+  PLAT[plat].keys.forEach(function(f){delete e[f]});
+  if(!hasPlat(e,'fp')&&!hasPlat(e,'sf'))delete D.fp[k];
+  changed();
+}
+// Jam disimpan sebagai nombor perpuluhan dalam Sheet, tapi dipaparkan sebagai jam dan minit.
+function mins(h){return Math.round(num(h)*60)}
+function jm(h){var m=mins(h);return Math.floor(m/60)+' jam '+(m%60)+' minit'}
+function hoursInput(e){
+  var on=has(e,'hours'), m=mins(e.hours);
+  function box(id,label,val,max){return '<label>'+label+'<input id="'+id+'" type="number" min="0"'+(max?' max="'+max+'"':'')+' step="1" inputmode="numeric" value="'+(on?val:'')+'"></label>'}
+  return '<fieldset class="time"><legend>Jam bekerja</legend>'+box('f_h','Jam',Math.floor(m/60))+box('f_m','Minit',m%60,59)+'</fieldset>';
+}
+function chartCard(ym){
+  var last=+dayIn(ym,31).slice(8), a=[];
+  for(var i=1;i<=last;i++){var k=ym+'-'+pad(i), e=D.fp[k]||{}; a.push({k:k,n:i,fp:D.fp[k]?fpNet(e):0,sf:num(e.sf)})}
+  var max=Math.max.apply(null,a.map(function(x){return x.fp+x.sf}).concat([1]));
+  var withData=a.filter(function(x){return x.fp+x.sf>0});
+  var sel=a.filter(function(x){return x.k===dayPick})[0]||withData[withData.length-1];
+  function bar(v,c){return v>0?'<i style="height:'+Math.max(3,110*v/max)+'px;background:'+c+'"></i>':''}
+  return '<div class="card"><h3>Graf harian · '+niceM(ym)+'</h3><div class="chart">'+a.map(function(x){
+    return '<button aria-label="'+nice(x.k)+': Foodpanda '+rm(x.fp)+', ShopeeFood '+rm(x.sf)+'"'+(sel&&sel.k===x.k?' class="on"':'')+' onclick="dayPick=\''+x.k+'\';render()">'+bar(x.sf,PLAT.sf.color)+bar(x.fp,PLAT.fp.color)+'<em>'+(x.n===1||x.n%5===0?x.n:'&nbsp;')+'</em></button>'}).join('')+'</div>'+
+    (sel?'<div class="key"><span>'+nice(sel.k)+'</span></div><div class="key"><span><i style="background:'+PLAT.fp.color+'"></i>Foodpanda '+rm(sel.fp)+'</span><span><i style="background:'+PLAT.sf.color+'"></i>ShopeeFood '+rm(sel.sf)+'</span></div>':'<div class="sub">Tiada data bulan ni.</div>')+'</div>';
+}
+function delGoal(id){var g=byId(D.goals,id);if(!sure('matlamat '+g.name))return;D.goals=D.goals.filter(function(x){return x!==g});changed()}
+function delHoliday(h){if(!sure('cuti '+nice(h)))return;D.holidays=D.holidays.filter(function(x){return x!==h});changed()}
+function setting(k,v){D.settings[k]=v;changed()}
+function picker(){
+  var p=period(), s=D.settings;
+  return '<div class="pick"><button class="b" aria-label="Bulan sebelum" onclick="moveView(-1)">‹</button><div style="text-align:center"><b>'+niceM(s.month)+'</b><div class="sub">'+nice(p.from)+' – '+nice(p.to)+'</div>'+
+   '<select onchange="setting(\'view\',this.value)"><option value="cycle"'+(s.view==='cycle'?' selected':'')+'>Kitaran gaji</option><option value="month"'+(s.view==='month'?' selected':'')+'>Bulan kalendar</option></select></div>'+
+   '<button class="b" aria-label="Bulan depan" onclick="moveView(1)">›</button></div>';
+}
+function moveView(n){var m=ymi(mi(D.settings.month)+n);if(m<'2026-01')return;setting('month',m)}
+// Kenaikan gaji: 'raise.YYYY-MM' = nombor senario yang berkuat kuasa dari bulan tu.
+function raiseMonths(){return Object.keys(D.settings).filter(function(k){return k.indexOf('raise.')===0}).map(function(k){return k.slice(6)}).sort()}
+function baseScen(ym){var m=raiseMonths().filter(function(x){return x<=ym}).pop();return m?D.settings['raise.'+m]:D.settings.scenario}
+function scenOf(ym){return D.settings['sc.'+ym]||baseScen(ym)}
+function addRaise(){
+  var ym=$('r_month').value, g=num($('r_gross').value), b=num($('r_basic').value);
+  if(!/^\d{4}-\d\d$/.test(ym)||!(g>0)||!(b>0))return alert('Isi bulan, gaji kasar dan gaji basic.');
+  if(!confirm('Gaji kasar '+rm(g)+' mula '+niceM(ym)+'?'))return;
+  var sc={name:'Naik '+niceM(ym),gross:g,skbbk:0};
+  sc.pcb=0; sc.kwsp=sc.perkeso=sc.eis=0;
+  D.scenarios.push(sc); var n=D.scenarios.length;
+  D.settings['raise.'+ym]=n; D.settings['basic.'+n]=b;
+  Object.keys(D.settings).forEach(function(k){if(k.indexOf('sc.')===0&&k.slice(3)>=ym)delete D.settings[k]});
+  changed();
+}
+function delRaise(ym){if(!confirm('Batalkan kenaikan gaji '+niceM(ym)+'?'))return;delete D.settings['raise.'+ym];changed()}
+function raiseCard(){
+  var s=D.scenarios[scenOf(D.settings.month)-1];
+  function box(id,label,v){return '<label>'+label+'<input id="'+id+'" type="number" step="0.01" min="0" inputmode="decimal" value="'+v+'"></label>'}
+  return '<div class="card"><h3>Kenaikan gaji</h3><div class="sub">Bulan sebelum tu kekal guna gaji lama. Semua potongan dikira sendiri.</div><div class="form" style="margin-top:8px"><label>Mula bulan<input id="r_month" type="month" value="'+ymi(mi(D.settings.month)+1)+'"></label>'+
+    box('r_gross','Gaji kasar baru','')+box('r_basic','Gaji basic baru','')+'<button class="b" onclick="addRaise()">Simpan kenaikan</button></div>'+
+    raiseMonths().map(function(m){return '<div class="row"><div class="grow">Mula '+niceM(m)+'<div class="sub">Gaji kasar '+rm(D.scenarios[D.settings['raise.'+m]-1].gross)+'</div></div><button class="l neg" onclick="delRaise(\''+m+'\')">padam</button></div>'}).join('')+'</div>';
+}
+function setScen(v){var k='sc.'+D.settings.month;if(v===baseScen(D.settings.month))delete D.settings[k];else D.settings[k]=v;changed()}
+function scenOptions(cur){return D.scenarios.map(function(s,i){return '<option value="'+(i+1)+'"'+(cur===i+1?' selected':'')+'>Senario '+(i+1)+' ('+esc(s.name)+')</option>'}).join('')}
+function scenarioSelect(){return '<div class="sub" style="margin-top:10px">Gaji '+niceM(D.settings.month)+'</div><select style="margin-top:3px" aria-label="Senario gaji bulan ini" onchange="setScen(+this.value)">'+scenOptions(scenOf(D.settings.month))+'</select>'}
+// Older data had one scenario for every month: keep that choice for the month it was made in.
+function migrate(d){
+  if(!d.settings.perMonth){
+    if(d.settings.scenario!==1){d.settings['sc.'+d.settings.month]=d.settings.scenario;d.settings.scenario=1}
+    d.settings.perMonth=1;
+  }
+  return d;
+}
+function stat(t,v,s,cls){return '<div class="card"><div class="sub">'+t+'</div><div class="big '+(cls||'')+'">'+v+'</div>'+(s?'<div class="sub">'+s+'</div>':'')+'</div>'}
+// SKBBK (LINDUNG 24 Jam) Fasa 1: 1 Jun 2026 - 31 Mei 2028, ikut julat gaji, siling RM6,000.
+function skbbkJadual(g){
+  if(!(g>0))return 0;
+  var low=[[30,.2],[50,.3],[70,.5],[100,.65],[140,.9],[200,1.25],[300,1.85],[400,2.65],[500,3.35]];
+  for(var i=0;i<low.length;i++)if(g<=low[i][0])return low[i][1];
+  var mid=Math.ceil(Math.min(g,6000)/100)*100-50;
+  return r2(Math.floor(mid*0.075+1e-9)/10+0.05);
+}
+// Gaji basic: ikut kenaikan kalau ada, kalau tidak gaji paling rendah antara semua senario.
+function basicPay(){return D.settings['basic.'+scenOf(D.settings.month)]||D.settings.basic||Math.min.apply(null,D.scenarios.map(function(x){return num(x.gross)}))}
+// Ikut tab Payroll: KWSP atas gaji kasar (termasuk bonus); Perkeso, EIS dan SKBBK atas gaji basic.
+// Gaji untuk cycle M diterima pada awal cycle (cth. 28 Dis untuk 28 Dis - 24 Jan),
+// jadi PCB dan potongan ikut bulan gaji tu diterima. Paparan kalendar: bulan itu sendiri.
+function bulanGaji(ym){return D.settings.view==='month'?ym:payday(ymi(mi(ym)-1)).slice(0,7)}
+function cycleGaji(p){return D.settings.view==='month'?p:ymi(mi(p)+1)}
+function potongan(sc,asas){
+  var g=num(sc.gross), b=asas||basicPay(), r={kwsp:0,perkeso:0,eis:0,skbbk:0};
+  if(g>10){var step=g<=5000?20:100;r.kwsp=Math.ceil(r2((g>20000?g:Math.ceil(g/step)*step)*11/100))}
+  if(b>500){var mid=Math.ceil(Math.min(b,6000)/100)*100-50;r.perkeso=r2(mid*5/1000);r.eis=r2(mid*2/1000)}
+  if(bulanGaji(D.settings.month)>='2026-06')r.skbbk=skbbkJadual(b);
+  return r;
+}
+// PCB ikut tab Payroll/Workings (mod "Yearly"): cukai setahun dipotong sekali pada satu senario.
+var TAX=[[2000000,.30],[600000,.28],[400000,.26],[100000,.25],[70000,.19],[50000,.11],[35000,.06],[20000,.03],[5000,.01]];
+function cukai(c){
+  var t=0, top=c;
+  TAX.forEach(function(b){if(top>b[0]){t+=(top-b[0])*b[1];top=b[0]}});
+  if(c<=35000)t-=400;
+  return r2(Math.max(0,t));
+}
+function taxInfo(y){
+  var gross=0, epf=0, keep=D.settings.month;
+  for(var m=1;m<=12;m++){D.settings.month=cycleGaji(y+'-'+pad(m));var sc=D.scenarios[scenOf(D.settings.month)-1];gross+=num(sc.gross);epf+=potongan(sc).kwsp}
+  D.settings.month=keep;
+  gross=D.settings['taxgross.'+y]||r2(gross);
+  if(gajiSebenar(y,1))epf=4000;
+  var relief=D.settings.relief===undefined?13000:D.settings.relief, kena=r2(Math.max(0,gross-Math.min(4000,epf)-relief));
+  return {gross:gross,epf:Math.min(4000,epf),relief:relief,kena:kena,tax:cukai(kena)};
+}
+function pcbScen(){return D.settings.pcbsc||4}
+function pcbNow(){return scenOf(D.settings.month)===pcbScen()?taxInfo(bulanGaji(D.settings.month).slice(0,4)).tax:0}
+// Jadual bulanan. Gaji sebenar (kalau ada dalam Sheet) diguna; kalau tidak ikut senario setiap bulan.
+function gajiSebenar(y,m){var k=y+'-'+pad(m), b=D.settings['gaji.'+k];return b?[b,D.settings['bonus.'+k]||0]:null}
+function jadualBulanan(y){
+  var keep=D.settings.month, t=taxInfo(y), out=[];
+  for(var m=1;m<=12;m++){
+    D.settings.month=cycleGaji(y+'-'+pad(m));
+    var a=gajiSebenar(y,m), sc=a?{gross:a[0]+a[1]}:D.scenarios[scenOf(D.settings.month)-1], basic=a?a[0]:basicPay();
+    var r=potongan(sc,basic), pcb=a?(m===12?t.tax:0):pcbNow(), g=num(sc.gross);
+    out.push([g,r.kwsp,r.perkeso,r.eis,r.skbbk,pcb,r2(g-r.kwsp-r.perkeso-r.eis-r.skbbk-pcb)]);
+  }
+  D.settings.month=keep; return out;
+}
+function peribadiCard(){
+  if(D.settings['gaji.2026-01'])return '';
+  return '<div class="card"><h3 class="neg">Masukkan data peribadi</h3><div class="sub">Pilih data_peribadi.json sekali sahaja. Ia disimpan ke Google Sheet awak. Selagi belum dimasukkan, PCB dan jadual 2026 tak tepat.</div><p><input type="file" accept=".json,application/json" onchange="muatPeribadi(this.files[0])"></p></div>';
+}
+function muatPeribadi(f){
+  if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    var j;try{j=JSON.parse(r.result)}catch(e){j=null}
+    if(!j||j.app!=='planner-peribadi')return alert('Bukan fail data_peribadi.json.');
+    Object.keys(j.settings).forEach(function(k){if(/^(gaji|bonus|taxgross)\./.test(k))D.settings[k]=num(j.settings[k])});
+    Object.keys(j.fp).forEach(function(k){
+      var e=D.fp[k]||{}; if(has(e,'sf'))return;
+      var n=j.fp[k]; e.sf=n.sf; e.cashout=n.cashout; e['in']=n['in']; if(!has(e,'hours'))e.hours=n.hours; D.fp[k]=e;
+    });
+    changed();
+  };
+  r.readAsText(f);
+}
+function jadualCard(){
+  var y=bulanGaji(D.settings.month).slice(0,4), rows=jadualBulanan(y), tot=[0,0,0,0,0,0,0];
+  function line(label,v){return '<tr><th scope="row">'+label+'</th>'+v.map(function(x){return '<td>'+x.toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2})+'</td>'}).join('')+'</tr>'}
+  var body=rows.map(function(v,i){v.forEach(function(x,j){tot[j]=r2(tot[j]+x)});return line(['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'][i],v)}).join('');
+  return '<div class="card"><h3>Jadual gaji dan PCB '+y+'</h3><div class="jadual"><table><tr>'+['Bulan','Gaji kasar','KWSP','Perkeso','EIS','SKBBK','PCB','Bersih'].map(function(h){return '<th>'+h+'</th>'}).join('')+'</tr>'+body+line('Jumlah',tot)+'</table></div><div class="sub">Leret ke kiri untuk tengok semua lajur. RM.</div></div>';
+}
+function pcbCard(){
+  var y=bulanGaji(D.settings.month).slice(0,4), t=taxInfo(y);
+  function row(a,b){return '<tr><td>'+a+'</td><td>'+rm(b)+'</td></tr>'}
+  return '<div class="card"><h3>PCB '+y+'</h3><table>'+row('Gaji setahun',t.gross)+row('Tolak KWSP (had RM4,000)',t.epf)+row('Tolak pelepasan',t.relief)+row('Pendapatan bercukai',t.kena)+row('<b>Cukai setahun</b>',t.tax)+'</table><div class="form" style="margin-top:8px">'+
+    '<label>Gaji setahun (RM)<input type="number" step="0.01" min="0" value="'+t.gross+'" onchange="setting(\'taxgross.'+y+'\',+this.value||0)"></label>'+
+    '<label>Pelepasan tetap (RM)<input type="number" step="0.01" min="0" value="'+t.relief+'" onchange="setting(\'relief\',+this.value||0)"></label>'+
+    '<label>PCB setahun dipotong pada<select onchange="setting(\'pcbsc\',+this.value)">'+scenOptions(pcbScen())+'</select></label></div></div>';
+}
+function takeHome(){var s=D.scenarios[scenOf(D.settings.month)-1], r=potongan(s);return r2(s.gross-r.kwsp-r.perkeso-r.skbbk-r.eis-pcbNow())}
+function tot(a){return sum(a,function(x){return x.amt})}
+function figures(){
+  var list=budget(), paid=list.filter(function(x){return x.paid}), un=list.filter(function(x){return !x.paid});
+  var panda=monthStats(D.settings.month).received, income=r2(takeHome()+panda);
+  return {list:list,paid:tot(paid),left:tot(un),un:un,income:income,panda:panda,
+    cash:r2(income-(tot(list)-tot(list.filter(function(x){return x.pay==='Others'})))),over:tot(carried())};
+}
+
+/* ---------- pages ---------- */
+var PAGES={};
+PAGES.Dashboard=function(){
+  var f=figures(), p=period(), next=payNext();
+  var h=picker()+'<div class="card">'+scenarioSelect()+'</div><div class="grid">'+
+    stat('Gaji Bersih + P-Hailing',rm(f.income),'gaji '+rm(takeHome())+' + P-Hailing masuk '+rm(f.panda))+stat('Paid so far',rm(f.paid))+
+    stat('Belum bayar',rm(f.left),f.un.length+' item')+stat('Baki tunai selepas semua',rm(f.cash),'',f.cash<0?'neg':'')+stat('Overdue (carried)',rm(f.over),'',f.over>0?'neg':'')+'</div>';
+  var sal=tot(f.list.filter(function(x){return x.pay==='Salary'&&x.due>=p.from}));
+  if(sal>takeHome())h+='<div class="card neg">Bil kitaran gaji ini '+rm(sal)+' lebih daripada gaji '+rm(takeHome())+' (lebih '+rm(sal-takeHome())+').</div>';
+  var total=f.paid+f.left;
+  h+='<div class="card"><h3>Paid vs left</h3><div class="meter"><i style="width:'+(total?Math.round(100*f.paid/total):0)+'%"></i></div><div class="sub">'+(total?Math.round(100*f.paid/total):0)+'% paid</div>';
+  ['Salary','FP SF','Others'].forEach(function(k){h+='<div class="row"><div class="grow">'+k+' (belum bayar)</div><div class="right">'+rm(tot(f.un.filter(function(x){return x.pay===k})))+'</div></div>'});
+  h+='</div><div class="card"><h3>Perlu bayar</h3>'+(next.slice(0,10).map(billRow).join('')||'<div class="sub">Tiada.</div>')+(next.length>10?'<div class="sub">… dan '+(next.length-10)+' lagi (lihat Bajet)</div>':'')+'</div>';
+  var names=D.items.concat(D.oneoffs).map(function(x){return x.name}).filter(function(n,i,a){return a.indexOf(n)===i}).sort();
+  h+='<div class="card"><h3>Bayar dulu</h3><div class="form">'+D.payfirst.map(function(cur,i){return '<label>'+(i+1)+'<select onchange="setFirst('+i+',this.value)"><option value="">-</option>'+names.map(function(n){return '<option'+(n===cur?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label>'}).join('')+'</div></div>';
+  return h;
+};
+function setFirst(i,v){D.payfirst[i]=v;changed()}
+PAGES.Budget=function(){
+  var f=figures(), old=carried();
+  var h=picker()+'<div class="grid">'+stat('Jumlah',rm(f.paid+f.left))+stat('Dibayar',rm(f.paid))+stat('Belum bayar',rm(f.left))+'</div>';
+  GROUPS.forEach(function(k){
+    var a=f.list.filter(function(x){return groupOf(x.pay)===k}), un=a.filter(function(x){return !x.paid});
+    h+='<div class="card"><h3>'+bm(k)+' · '+rm(tot(a))+'</h3><div class="sub">Belum bayar '+rm(tot(un))+' · dibayar '+rm(tot(a)-tot(un))+'</div>'+(a.map(billRow).join('')||'<div class="sub">Tiada bil.</div>')+'</div>';
+  });
+  if(old.length)h+='<div class="card"><h3 class="neg">Tunggakan dibawa · '+rm(tot(old))+'</h3>'+old.map(billRow).join('')+'</div>';
+  return h;
+};
+function addForm(def){
+  return '<div class="card"><h3>Tambah bil / pinjaman</h3><div class="form"><label>Jenis<select id="a_type"><option value="Bill"'+(def==='Bill'?' selected':'')+'>Bil bulanan</option><option value="One"'+(def==='One'?' selected':'')+'>Sekali bayar</option><option value="Loan"'+(def==='Loan'?' selected':'')+'>Pinjaman</option><option value="BNPL"'+(def==='BNPL'?' selected':'')+'>BNPL</option></select></label>'+
+    '<label>Nama<input id="a_name"></label><label>Amaun<input id="a_amt" type="number" step="0.01" inputmode="decimal"></label><label>Tarikh akhir pertama<input id="a_due" type="date" value="'+today()+'"></label>'+
+    '<label>Bayar dari<select id="a_pay"><option value="FP SF">P-Hailing</option><option value="Salary">Gaji</option><option value="Others">Lain-lain</option></select></label><label>Bilangan bayaran (pinjaman/BNPL)<input id="a_n" type="number" inputmode="numeric"></label><button class="b" onclick="addItem()">Tambah</button></div></div>';
+}
+function activeBills(){return D.items.filter(function(i){return !i.n&&i.on&&!(i.end&&i.end<today().slice(0,7))})}
+function runningLoans(){return D.items.filter(function(i){return i.n&&loanInfo(i).left>0})}
+function billStat(){return stat('Bilangan bil',activeBills().length,'bil bulanan aktif')}
+function loanStat(){return stat('Bilangan pinjaman',runningLoans().length,'termasuk BNPL, belum habis')}
+PAGES.Items=function(){
+  var h='<div class="grid">'+billStat()+loanStat()+'</div>'+addForm('Bill');
+  GROUPS.forEach(function(k){
+    var a=D.items.filter(function(i){return groupOf(i.pay)===k&&!i.n&&i.on&&!(i.end&&i.end<today().slice(0,7))});
+    h+='<div class="card"><h3>Bil bulanan · '+bm(k)+' · '+rm(tot(a))+'</h3><div class="sub">'+a.length+' bil</div>'+(a.map(function(i){return '<div class="row"><div class="grow">'+esc(i.name)+'<div class="sub">Hari '+i.day+(i.end?' · berhenti selepas '+niceM(i.end):'')+'</div></div><select style="width:auto" onchange="setPay(\''+i.id+'\',this.value)">'+['Salary','FP SF','Others'].map(function(p){return '<option value="'+p+'"'+(p===i.pay?' selected':'')+'>'+bm(p)+'</option>'}).join('')+'</select><div class="right">'+rm(i.amt)+'<br><button class="l" onclick="baseAmt(\''+i.id+'\')">ubah</button> <button class="l" onclick="stopBill(\''+i.id+'\')">henti</button></div></div>'}).join('')||'<div class="sub">Tiada bil.</div>')+'</div>';
+  });
+  return h;
+};
+function addItem(){
+  var t=$('a_type').value,name=$('a_name').value.trim(),amt=num($('a_amt').value),due=$('a_due').value,pay=$('a_pay').value,n=parseInt($('a_n').value,10);
+  if(!name||!(amt>0)||!due)return alert('Isi nama, amaun dan tarikh.');
+  if((t==='Loan'||t==='BNPL')&&!(n>0))return alert('Isi bilangan bayaran.');
+  if(due<'2026-12-01')return alert('Guna tarikh dari 1 Dis 2026.');
+  if(t==='One')D.oneoffs.push({id:uid(),name:name,amt:amt,due:due,pay:pay,paid:0});
+  else{
+    var it={id:uid(),name:name,type:t,amt:amt,day:date(due).getDate(),pay:pay,ticks:{},over:{},first:due.slice(0,7)};
+    if(t==='Bill'){it.on=true;if(it.first==='2026-12')it.ticks[it.first]=0}else{it.n=n;it.pre=0}
+    D.items.push(it);
+  }
+  changed();
+}
+function byId(a,id){return a.filter(function(x){return x.id===id})[0]}
+function setPay(id,v){byId(D.items,id).pay=v;changed()}
+function baseAmt(id){var i=byId(D.items,id),v=window.prompt('Amaun biasa sebulan untuk '+i.name+' (RM)',i.amt);if(v===null||v.trim()===''||!isFinite(+v))return;i.amt=+v;changed()}
+function stopBill(id){var i=byId(D.items,id);if(!confirm('Berhentikan '+i.name+' selepas bulan ini? Sejarah disimpan.'))return;i.end=today().slice(0,7);changed()}
+PAGES['Loan List']=function(){
+  var L=D.items.filter(function(i){return i.n}).map(function(i){return {i:i,x:loanInfo(i)}});
+  var run=L.filter(function(l){return l.x.left>0}).sort(function(a,b){return a.x.end<b.x.end?-1:1});
+  var last=run.length?run[run.length-1].x.end:null;
+  var h='<div class="grid">'+loanStat()+stat('Baki (ansuran)',rm(sum(run,function(l){return l.x.balance})))+stat('Ansuran sebulan',rm(sum(run,function(l){return num(l.i.amt)})))+stat('Habis (jadual biasa)',last?niceM(last):'Dah habis')+'</div>'+addForm('Loan')+'<div class="card"><h3>Senarai pinjaman ('+run.length+')</h3>';
+  run.forEach(function(l){h+='<div class="row"><div class="grow">'+esc(l.i.name)+'<div class="sub">'+l.x.paid+' / '+l.i.n+' dibayar · habis '+niceM(l.x.end)+'</div><div class="meter"><i style="width:'+Math.round(100*l.x.paid/l.i.n)+'%"></i></div></div><div class="right">'+rm(l.x.balance)+'<div class="sub">'+rm(l.i.amt)+'/bln</div><button class="l neg" onclick="delLoan(\''+l.i.id+'\')">padam</button></div></div>'});
+  h+='</div>';
+  var done=L.filter(function(l){return l.x.left<=0});
+  if(done.length)h+='<div class="card"><h3>Dah habis bayar</h3>'+done.map(function(l){return '<div class="row"><div class="grow">'+esc(l.i.name)+'</div><button class="l neg" onclick="delLoan(\''+l.i.id+'\')">padam</button></div>'}).join('')+'</div>';
+  return h;
+};
+function delLoan(id){
+  var i=byId(D.items,id);
+  if(!confirm('Padam '+i.name+'?\n\nSemua rekod bayarannya turut hilang, termasuk bulan lepas. Tak boleh undo.'))return;
+  D.items=D.items.filter(function(x){return x.id!==id});
+  D.payfirst=D.payfirst.map(function(n){return n===i.name?'':n});
+  changed();
+}
+PAGES['FP SF']=function(){
+  if(!fpMonth)fpMonth=today().slice(0,7);
+  if(!fpDate)fpDate=today();
+  var t=monthStats(fpMonth), e=D.fp[fpDate]||{};
+  function inp(k,label,type){return '<label>'+label+'<input id="f_'+k+'" type="'+(type||'number')+'" step="0.01" inputmode="'+(type?'text':'decimal')+'" value="'+esc(e[k]==null?'':e[k])+'"></label>'}
+  function sel(k,label,opts){return '<label>'+label+'<select id="f_'+k+'">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(String(e[k]==null?'':e[k])===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'}
+  var P=PLAT[plat];
+  var h='';
+  h+='<div class="seg">'+['fp','sf'].map(function(k){return '<button aria-pressed="'+(plat===k)+'" style="--c:'+PLAT[k].color+'" onclick="setPlat(\''+k+'\')">'+PLAT[k].name+'</button>'}).join('')+'</div>';
+  var fields=plat==='fp'
+    ?inp('fee','Pendapatan')+inp('quest','Insentif')+inp('tip','Tip')
+    :inp('sf','Pendapatan')+inp('sfcash','Tunai')+sel('cashout','Bila duit masuk',[['','Pilih'],['Same day','Hari yang sama'],['Next day','Keesokan hari']])+sel('in','Status bayaran',[['','Auto ikut tarikh'],['1','Sudah terima'],['0','Belum terima']]);
+  h+='<div class="card" style="border-top:5px solid '+P.color+'"><h3 style="color:'+P.color+'">Isi data '+P.name+'</h3><div class="form"><label>Tarikh<input id="f_date" type="date" value="'+fpDate+'" onchange="if(this.value){fpDate=this.value;fpMonth=this.value.slice(0,7);render()}"></label>'+
+    fields+hoursInput(e)+'<button class="b" style="background:'+P.color+';color:#fff" onclick="saveDay()">Simpan '+P.name+'</button>'+(hasPlat(D.fp[fpDate],plat)?'<button class="l neg" onclick="delDay(fpDate)">Padam rekod hari ni</button>':'')+'</div>'+
+    (plat==='fp'?(hasParts(e)?'<div class="sub">Bersih '+rm(fpNet(e))+' · potongan 1.25% '+rm(deduction(e))+'</div>':(e.fp?'<div class="sub">Hari ini ada jumlah tersimpan '+rm(e.fp)+'. Kalau isi pendapatan/insentif/tip, ia diganti.</div>':'')):'')+'</div>';
+  h+='<div class="pick"><button class="b" onclick="moveMonth(-1)">‹</button><b>'+niceM(fpMonth)+'</b><button class="b" onclick="moveMonth(1)">›</button></div>';
+  h+='<div class="grid">'+stat('Jumlah pendapatan',rm(t.total),'sasaran '+rm(D.settings.fpTarget))+stat('Foodpanda (bersih)',rm(t.fp),'potongan '+rm(t.ded))+stat('ShopeeFood',rm(t.sf),'tunai '+rm(t.cash))+stat('Dah diterima',rm(t.received))+stat('Belum masuk',rm(t.fpPend+t.sfPend))+stat('Jam bekerja',jm(t.h),t.days+' hari')+stat('Baki ke sasaran',rm(Math.max(0,D.settings.fpTarget-t.total)))+'</div>';
+  h+=chartCard(fpMonth);
+  h+='<div class="card"><h3>Ikut minggu</h3>'+(Object.keys(t.weeks).sort().map(function(w){var v=t.weeks[w];
+    return '<div class="week"><div class="wtop"><b>'+nice(w)+' – '+nice(addDays(w,6))+'</b><b>'+rm(v.fp+v.sf)+'</b></div>'+
+      '<div class="sub">Foodpanda '+rm(v.fp)+' · ShopeeFood '+rm(v.sf)+'</div><div class="sub">Jam bekerja: '+jm(v.h)+'</div><div class="sub">Potongan '+rm(v.d)+'</div>'+
+      '<label class="sub">Gaji Foodpanda (dijangka '+nice(payDay(w))+')'+weekSelect(w)+'</label></div>'}).join('')||'<div class="sub">Tiada rekod.</div>')+'</div>';
+  var days=t.keys.filter(function(k){return hasPlat(D.fp[k],plat)}).reverse();
+  h+='<div class="card"><h3 style="color:'+P.color+'">Hari · '+P.name+'</h3>'+(days.map(function(k){var x=D.fp[k];return '<div class="row"><div class="grow">'+nice(k)+'<div class="sub">'+rm(plat==='fp'?fpNet(x):num(x.sf))+' · '+jm(x.hours)+'</div></div><button class="l" onclick="fpDate=\''+k+'\';render();scrollTo(0,0)">ubah</button><button class="l neg" onclick="delDay(\''+k+'\')">padam</button></div>'}).join('')||'<div class="sub">Tiada rekod.</div>')+'</div>';
+  return h;
+};
+function moveMonth(n){fpMonth=ymi(mi(fpMonth)+n);render()}
+function saveDay(){
+  var k=$('f_date').value; if(!k)return;
+  var e=Object.assign({},D.fp[k]||{});
+  ['fee','quest','tip','sf','sfcash','in'].forEach(function(f){var el=$('f_'+f);if(!el)return;var v=el.value;if(v==='')delete e[f];else e[f]=num(v)});
+  var jh=$('f_h').value, jn=$('f_m').value;
+  if(jh===''&&jn==='')delete e.hours; else e.hours=(Math.round(num(jh))*60+Math.round(num(jn)))/60;
+  ['cashout','note'].forEach(function(f){var el=$('f_'+f);if(!el)return;var v=el.value.trim();if(v)e[f]=v;else delete e[f]});
+  if(hasParts(e))e.fp=fpNet(e);
+  if(Object.keys(e).length)D.fp[k]=e; else delete D.fp[k];
+  fpDate=k; fpMonth=k.slice(0,7); changed();
+}
+PAGES.Income=function(){
+  var s=D.scenarios[scenOf(D.settings.month)-1];
+  var h='<div class="card"><h3>Senario gaji</h3>'+scenarioSelect()+'</div><div class="card"><table><tr><th>Perkara</th><th>RM</th></tr>';
+  var r=potongan(s), n=scenOf(D.settings.month)-1;
+  function edit(f,label){return '<tr><td>'+label+'</td><td><input type="number" step="0.01" style="max-width:140px;text-align:right" value="'+num(s[f])+'" onchange="D.scenarios['+n+'].'+f+'=+this.value||0;changed()"></td></tr>'}
+  function auto(label,v){return '<tr><td>'+label+'</td><td>'+v.toFixed(2)+'</td></tr>'}
+  h+=edit('gross','Gaji kasar')+auto('KWSP',r.kwsp)+auto('Perkeso',r.perkeso)+auto('SKBBK',r.skbbk)+auto('EIS',r.eis)+auto('PCB',pcbNow());
+  return jadualCard()+pcbCard()+raiseCard()+h+'<tr><td><b>Bersih</b></td><td><b>'+rm(takeHome())+'</b></td></tr></table><div class="sub">Gaji basic '+rm(basicPay())+'. KWSP dikira atas gaji kasar; Perkeso, EIS dan SKBBK atas gaji basic.</div></div>';
+};
+PAGES.Goals=function(){
+  var form='<div class="card"><h3>Tambah matlamat</h3><div class="form"><label>Nama<input id="m_name"></label><label>Sasaran (RM)<input id="m_target" type="number" step="0.01" inputmode="decimal"></label>'+
+    '<label>Tarikh mula<input id="m_start" type="date" value="'+today()+'"></label><label>Tarikh akhir<input id="m_end" type="date"></label><label>Dah simpan (RM)<input id="m_saved" type="number" step="0.01" inputmode="decimal"></label><button class="b" onclick="addGoal()">Tambah</button></div></div>';
+  return form+D.goals.map(function(g){
+    var still=Math.max(0,r2(g.target-g.saved)), from=g.start>today()?g.start:today(), days=Math.round((date(g.end)-date(from))/864e5);
+    return '<div class="card"><h3>'+esc(g.name)+'</h3><div>'+rm(g.saved)+' / '+rm(g.target)+'</div><div class="meter"><i style="width:'+Math.min(100,100*g.saved/g.target)+'%"></i></div><div class="sub">Sampai '+nice(g.end)+' · '+(still===0?'siap':days>0?rm(still/days)+' sehari':'tarikh dah lepas')+'</div>'+
+      '<div class="form" style="margin-top:8px"><label>Tambah simpanan (RM)<input id="g_'+g.id+'" type="number" step="0.01" inputmode="decimal"></label><button class="b" onclick="saveGoal(\''+g.id+'\')">Tambah</button></div><button class="l neg" onclick="delGoal(\''+g.id+'\')">padam matlamat</button></div>';
+  }).join('');
+};
+function addGoal(){
+  var name=$('m_name').value.trim(), target=num($('m_target').value), start=$('m_start').value||today(), end=$('m_end').value, saved=num($('m_saved').value);
+  if(!name||!(target>0)||!end)return alert('Isi nama, sasaran dan tarikh akhir.');
+  if(end<=start)return alert('Tarikh akhir mesti selepas tarikh mula.');
+  D.goals.push({id:uid(),name:name,target:target,start:start,end:end,saved:saved});
+  changed();
+}
+function saveGoal(id){var v=num($('g_'+id).value);if(!v)return;var g=byId(D.goals,id);g.saved=r2(g.saved+v);(g.log=g.log||[]).push({d:today(),a:v});changed()}
+PAGES.Setting=function(){
+  var ym=D.settings.month;
+  return '<div class="card"><h3>Paparan</h3><select aria-label="Tema paparan" onchange="setTheme(this.value)">'+[['auto','Ikut tetapan phone'],['light','Cerah'],['dark','Gelap']].map(function(o){return '<option value="'+o[0]+'"'+(getTheme()===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div>'+
+   '<div class="card"><h3>Gaji default</h3><div class="sub">Untuk bulan yang tak dipilih sendiri. Pilih gaji ikut bulan di Utama.</div><p><select onchange="setting(\'scenario\',+this.value)">'+scenOptions(D.settings.scenario)+'</select></p></div>'+
+   '<div class="card"><h3>Tarikh gaji · '+niceM(ym)+'</h3><div class="sub">Tukar kalau gaji masuk pada hari lain. Bulan dipilih di Utama.</div><p><input type="date" value="'+payday(ym)+'" onchange="if(this.value){D.paydays[D.settings.month]=this.value;changed()}"></p></div>'+
+   '<div class="card"><h3>Cuti umum</h3><div class="sub">'+(D.holidays.length?'':'Tiada')+'</div>'+D.holidays.slice().sort().map(function(h){return '<div class="row"><div class="grow">'+nice(h)+'</div><button class="l neg" onclick="delHoliday(\''+h+'\')">padam</button></div>'}).join('')+'<p><input type="date" onchange="if(this.value&&D.holidays.indexOf(this.value)<0){D.holidays.push(this.value);changed()}"></p></div>'+
+   '<div class="card"><h3>Sasaran P-Hailing sebulan</h3><input type="number" value="'+num(D.settings.fpTarget)+'" onchange="setting(\'fpTarget\',+this.value||0)"></div>'+
+   '<div class="card"><h3>Simpanan</h3><div class="sub">Google Sheet "'+SHEET_NAME+'" dalam Drive. Salinan harian dalam folder "'+FOLDER_NAME+'".</div><p>'+(SHEET?'<a href="https://docs.google.com/spreadsheets/d/'+encodeURIComponent(SHEET)+'" target="_blank" rel="noopener">Buka Sheet</a>':'')+'</p><p><button class="b" onclick="exportFile()">Muat turun salinan</button> <button class="l" onclick="logout()">Log keluar peranti ini</button></p></div>'+importCard();
+};
+
+/* ---------- modern screens ---------- */
+var ICON={
+  'Items':'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  'Dashboard':'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+  'Budget':'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  'FP SF':'<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l-2-8h3l2 5M8 9h5"/>',
+  'Loan List':'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 11h18M7 15h4"/>',
+  'Lagi':'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'
+};
+var LABEL={'Dashboard':'Utama','Budget':'Bajet','Items':'Bil','FP SF':'P-Hailing','Loan List':'Pinjaman','Income':'Pendapatan','Goals':'Matlamat','Setting':'Tetapan'};
+var MORE=['Income','Goals','Setting'];
+function navButton(t,cls,on){return '<button class="'+cls+(on?' on':'')+'" onclick="go(\''+t+'\')">'+(ICON[t]?'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[t]+'</svg>':'')+'<span>'+(LABEL[t]||t)+'</span></button>'}
+function navHtml(){
+  return TABS.map(function(t){return navButton(t,MORE.indexOf(t)>=0?'wide':'',t===tab)}).join('')+
+    navButton('Lagi','narrow',tab==='Lagi'||MORE.indexOf(tab)>=0);
+}
+PAGES.Lagi=function(){return '<div class="card">'+MORE.map(function(t){return '<div class="row"><button class="l grow" style="text-align:left;font-size:16px;color:inherit" onclick="go(\''+t+'\')">'+(LABEL[t]||t)+'</button><span class="sub">›</span></div>'}).join('')+'</div>'};
+
+function donut(pct){
+  var c=2*Math.PI*48;
+  return '<svg viewBox="0 0 120 120" role="img" aria-label="'+pct+'% dibayar"><circle cx="60" cy="60" r="48" fill="none" stroke="#e5688a" stroke-width="12"/>'+
+    '<circle cx="60" cy="60" r="48" fill="none" stroke="#4350d6" stroke-width="12" stroke-dasharray="'+(c*pct/100)+' '+c+'" transform="rotate(-90 60 60)"/>'+
+    '<text x="60" y="62" text-anchor="middle" font-size="24" font-weight="800" style="fill:var(--ink)">'+pct+'%</text><text x="60" y="79" text-anchor="middle" font-size="11" style="fill:var(--mute)">dibayar</text></svg>';
+}
+var barPick=null;
+function monthBills(){
+  var end=D.settings.month, all=rowsUpTo(dayIn(end,31)), out=[];
+  for(var k=5;k>=0;k--){
+    var m=ymi(mi(end)-k); if(m<'2026-01')continue;
+    var a=all.filter(function(x){return x.pay!=='Overdue'&&x.due.slice(0,7)===m});
+    out.push({m:m,paid:tot(a.filter(function(x){return x.paid})),left:tot(a.filter(function(x){return !x.paid}))});
+  }
+  return out;
+}
+function barsCard(){
+  var a=monthBills(), max=Math.max.apply(null,a.map(function(x){return x.paid+x.left}).concat([1]));
+  var sel=a.filter(function(x){return x.m===barPick})[0]||a[a.length-1];
+  return '<div class="card"><h3>Bil ikut bulan</h3><div class="bars">'+a.map(function(x){
+    return '<button class="'+(x===sel?'on':'')+'" aria-label="'+niceM(x.m)+': dibayar '+rm(x.paid)+', belum '+rm(x.left)+'" onclick="barPick=\''+x.m+'\';render()">'+
+      (x.left?'<i class="u" style="height:'+Math.max(3,108*x.left/max)+'px"></i>':'')+(x.paid?'<i class="p" style="height:'+Math.max(3,108*x.paid/max)+'px"></i>':'')+'<em>'+date(x.m).toLocaleDateString('ms-MY',{month:'short'})+'</em></button>'}).join('')+
+    '</div><div class="key"><span><i style="background:#4350d6"></i>Dibayar '+rm(sel.paid)+'</span><span><i style="background:#e5688a"></i>Belum '+rm(sel.left)+'</span></div><div class="sub">'+niceM(sel.m)+' (ikut tarikh akhir). Tekan bar untuk bulan lain.</div></div>';
+}
+PAGES.Dashboard=function(){
+  var f=figures(), p=period(), next=payNext(), total=f.paid+f.left, pct=total?Math.round(100*f.paid/total):0;
+  var h=picker();
+  h+='<div class="cols c2 block"><div class="card"><div class="hero">'+donut(pct)+'<div><div class="sub">Baki tunai selepas semua</div><div class="num '+(f.cash<0?'neg':'')+'">'+rm(f.cash)+'</div>'+scenarioSelect()+'</div></div>'+
+     '<div class="duo"><div><span>Gaji Bersih + P-Hailing</span>'+rm(f.income)+'</div><div><span>Sudah dibayar</span>'+rm(f.paid)+'</div></div>'+
+     '<div class="duo"><div><span>Belum bayar ('+f.un.length+')</span>'+rm(f.left)+'</div><div><span>Tunggakan dibawa</span><b class="'+(f.over>0?'neg':'')+'">'+rm(f.over)+'</b></div></div>'+
+     '<div class="sub" style="margin-top:10px">Gaji '+rm(takeHome())+' + P-Hailing masuk '+rm(f.panda)+'</div></div>'+barsCard()+'</div>';
+  var sal=tot(f.list.filter(function(x){return x.pay==='Salary'&&x.due>=p.from}));
+  if(sal>takeHome())h+='<div class="card neg">⚠ Bil kitaran gaji ini '+rm(sal)+' lebih daripada gaji '+rm(takeHome())+' (lebih '+rm(sal-takeHome())+').</div>';
+  h+='<div class="cols c3 block">';
+  [['Salary','#b8426a'],['FP SF','#59648a'],['Others','#3a4a73']].forEach(function(k){
+    var a=f.list.filter(function(x){return x.pay===k[0]}), un=tot(a.filter(function(x){return !x.paid})), t=tot(a);
+    h+='<div class="card" style="padding:12px"><div class="wallet" style="background:'+k[1]+'"><span>'+bm(k[0])+'</span><div><span>Belum bayar</span><br><b>'+rm(un)+'</b></div></div><div class="duo"><div><span>Jumlah</span>'+rm(t)+'</div><div style="text-align:right"><span>Dibayar</span>'+rm(t-un)+'</div></div><div class="meter"><i style="width:'+(t?Math.round(100*(t-un)/t):0)+'%"></i></div></div>';
+  });
+  h+='</div>';
+  var n=next[0];
+  var names=D.items.concat(D.oneoffs).map(function(x){return x.name}).filter(function(x,i,a){return a.indexOf(x)===i}).sort();
+  h+='<div class="cols c2 block"><div class="card"><h3>Perlu bayar</h3>'+(next.slice(0,10).map(billRow).join('')||'<div class="sub">Tiada.</div>')+(next.length>10?'<div class="sub">… dan '+(next.length-10)+' lagi (lihat Bajet)</div>':'')+'</div><div>';
+  if(n)h+='<div class="card next"><div class="sub">Seterusnya</div><div><b>'+esc(n.name)+'</b><div class="big">'+rm(n.amt)+'</div><div class="sub">'+nice(n.due)+' · '+esc(bm(n.pay))+'</div></div><button class="b" onclick="go(\'Budget\')">Lihat Bajet</button></div>';
+  h+='<div class="card"><h3>Bayar dulu</h3><div class="form">'+D.payfirst.map(function(cur,i){return '<label>'+(i+1)+'<select onchange="setFirst('+i+',this.value)"><option value="">-</option>'+names.map(function(x){return '<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></label>'}).join('')+'</div></div></div></div>';
+  return h;
+};
+
+function importCard(){return '<div class="card"><h3>Import data</h3><div class="sub">Pilih planner_data_import.json sekali sahaja. App akan cipta Google Sheet "'+SHEET_NAME+'" dalam Drive awak.</div><p><input type="file" accept=".json,application/json" onchange="importFile(this.files[0])"></p></div>'}
+function render(){
+  $('nav').innerHTML=D?navHtml():'';
+  $('nav').style.display=D?'':'none';
+  LIST=[];
+  $('login').style.display=token()?'none':'';
+  if(D){$('main').innerHTML=(tab==='Dashboard'||tab==='Income'||tab==='Setting'?peribadiCard():'')+PAGES[tab]();return}
+  $('main').innerHTML=token()?importCard():'<div class="card"><h3>Pengurusan Kewangan</h3><div class="sub">Log masuk dengan akaun Google awak. Data disimpan dalam Drive awak sendiri.</div><p><button class="b" onclick="login()">Log masuk Google</button></p></div>';
+}
+function go(t){tab=t;render();scrollTo(0,0)}
+// Dot sync: hijau = dah sync, kuning = sedang sync, merah = tak sync.
+function status(t){
+  $('msg').textContent='';
+  var el=$('status'), c='no', label='Tak sync';
+  if(t==='Disimpan ke Sheet'){c='ok';label='Dah sync'}
+  else if(/…$/.test(t)){c='busy';label='Sedang sync'}
+  el.className=c; el.title=label; el.setAttribute('role','img'); el.setAttribute('aria-label',label);
+}
+
+/* ---------- Google sign-in, Sheet as database, offline copy ---------- */
+var CLIENT_ID='947662165814-tqbga9v0t0601fqvnlit143svksaccts.apps.googleusercontent.com';
+var SCOPE='https://www.googleapis.com/auth/drive.file';
+var SHEET_NAME='Planner Data', FOLDER_NAME='Planner backups', KEEP=30;
+var SHEETS='https://sheets.googleapis.com/v4/spreadsheets', DRIVE='https://www.googleapis.com/drive/v3/files';
+var FOLDER_TYPE='application/vnd.google-apps.folder', SHEET_TYPE='application/vnd.google-apps.spreadsheet';
+
+// column: name, then kind (s text, n number, d date or month kept as text)
+var TABS_DB={
+  Items:'id:s,name:s,type:s,pay:s,amt:n,day:n,first:d,n:n,pre:n,on:n,end:d',
+  Ticks:'id:s,name:s,month:d,paid:n,amount:n',
+  OneOffs:'id:s,name:s,amt:n,due:d,pay:s,paid:n',
+  Overdue:'id:s,name:s,amt:n,paid:n',
+  FP:'date:d,fee:n,quest:n,tip:n,fp:n,sf:n,sfcash:n,hours:n,cashout:s,note:s,in:n',
+  Goals:'id:s,name:s,target:n,start:d,end:d,saved:n',
+  GoalLog:'goal:s,date:d,amount:n',
+  Scenarios:'name:s,gross:n,kwsp:n,perkeso:n,skbbk:n,eis:n,pcb:n',
+  PayFirst:'no:n,name:s',
+  Paydays:'month:d,date:d',
+  Holidays:'date:d',
+  Settings:'key:s,value:s'
+};
+var NAMES=Object.keys(TABS_DB);
+function cols(t){return TABS_DB[t].split(',').map(function(c){var p=c.split(':');return {k:p[0],t:p[1]}})}
+function blank(v){return v===undefined||v===null||v===''}
+
+function toRows(d){
+  var R={}; NAMES.forEach(function(t){R[t]=[]});
+  d.items.forEach(function(i){
+    R.Items.push({id:i.id,name:i.name,type:i.type,pay:i.pay,amt:i.amt,day:i.day,first:i.first,n:i.n,pre:i.pre,on:i.on===undefined?'':(i.on?1:0),end:i.end});
+    var months=Object.keys(i.ticks||{}).concat(Object.keys(i.over||{})).filter(function(m,x,a){return a.indexOf(m)===x}).sort();
+    months.forEach(function(m){R.Ticks.push({id:i.id,name:i.name,month:m,paid:(i.ticks||{})[m],amount:(i.over||{})[m]})});
+  });
+  R.OneOffs=d.oneoffs; R.Overdue=d.overdue; R.Scenarios=d.scenarios;
+  Object.keys(d.fp).sort().forEach(function(k){R.FP.push(Object.assign({},d.fp[k],{date:k}))});
+  d.goals.forEach(function(g){R.Goals.push(g);(g.log||[]).forEach(function(l){R.GoalLog.push({goal:g.id,date:l.d,amount:l.a})})});
+  d.payfirst.forEach(function(n,i){R.PayFirst.push({no:i+1,name:n})});
+  Object.keys(d.paydays).sort().forEach(function(m){R.Paydays.push({month:m,date:d.paydays[m]})});
+  R.Holidays=d.holidays.slice().sort().map(function(h){return {date:h}});
+  Object.keys(d.settings).sort().forEach(function(k){R.Settings.push({key:k,value:String(d.settings[k])})});
+  var out={};
+  NAMES.forEach(function(t){
+    var c=cols(t);
+    out[t]=[c.map(function(x){return x.k})].concat(R[t].map(function(o){return c.map(function(x){
+      var v=o[x.k]; if(blank(v))return ''; return x.t==='n'?num(v):String(v)})}));
+  });
+  return out;
+}
+function fromSerial(v,month){var d=new Date(Math.round((v-25569)*864e5));var s=d.toISOString().slice(0,10);return month?s.slice(0,7):s}
+function fromRows(rows){
+  var R={};
+  NAMES.forEach(function(t){
+    var a=rows[t]||[], head=a[0]||[], c=cols(t);
+    R[t]=a.slice(1).map(function(r){
+      var o={};
+      c.forEach(function(x){
+        var v=r[head.indexOf(x.k)]; if(blank(v))return;
+        if(x.t==='n'){v=num(String(v).replace(/,/g,''))}
+        else if(x.t==='d'){v=typeof v==='number'?fromSerial(v,x.k==='month'||x.k==='first'||(x.k==='end'&&t==='Items')):String(v).trim()}
+        else v=String(v);
+        o[x.k]=v;
+      });
+      return o;
+    }).filter(function(o){return Object.keys(o).length});
+  });
+  function id(v){return blank(v)?uid():String(v).replace(/[^\w-]/g,'')}
+  var d={app:'planner',v:2,settings:{},scenarios:R.Scenarios,items:[],oneoffs:[],overdue:[],fp:{},goals:[],payfirst:['','','','','',''],paydays:{},holidays:[]};
+  R.Settings.forEach(function(s){if(!blank(s.key))d.settings[s.key]=/^(view|month)$/.test(s.key)?s.value:num(s.value)});
+  if(/^\d+(\.\d+)?$/.test(d.settings.month||''))d.settings.month=fromSerial(+d.settings.month,true);
+  R.Items.forEach(function(o){
+    if(blank(o.name))return;
+    var i=Object.assign({},o,{id:id(o.id),type:o.type||'Bill',pay:o.pay||'Salary',amt:o.amt||0,day:o.day||1,ticks:{},over:{}});
+    if(i.n){i.pre=i.pre||0;delete i.on}else{delete i.n;delete i.pre;i.on=!!o.on}
+    d.items.push(i);
+  });
+  R.Ticks.forEach(function(t){
+    var i=byId(d.items,id(t.id)); if(!i||blank(t.month))return;
+    if(!blank(t.paid))i.ticks[t.month]=t.paid?1:0;
+    if(!blank(t.amount))i.over[t.month]=t.amount;
+  });
+  d.oneoffs=R.OneOffs.filter(function(o){return o.name&&o.due}).map(function(o){return Object.assign({},o,{id:id(o.id),amt:o.amt||0,pay:o.pay||'Salary',paid:o.paid?1:0})});
+  d.overdue=R.Overdue.filter(function(o){return o.name}).map(function(o){return Object.assign({},o,{id:id(o.id),amt:o.amt||0,paid:o.paid?1:0})});
+  R.FP.forEach(function(e){if(!/^\d{4}-\d\d-\d\d$/.test(e.date||''))return;var k=e.date;var v=Object.assign({},e);delete v.date;d.fp[k]=v});
+  R.Goals.forEach(function(g){if(g.name)d.goals.push(Object.assign({},g,{id:id(g.id),target:g.target||0,saved:g.saved||0}))});
+  R.GoalLog.forEach(function(l){var g=byId(d.goals,id(l.goal));if(g)(g.log=g.log||[]).push({d:l.date,a:l.amount||0})});
+  R.PayFirst.forEach(function(p){if(p.no>=1&&p.no<=6)d.payfirst[p.no-1]=p.name||''});
+  R.Paydays.forEach(function(p){if(p.month&&p.date)d.paydays[p.month]=p.date});
+  d.holidays=R.Holidays.map(function(h){return h.date}).filter(Boolean);
+  return migrate(d);
+}
+function validData(d){return d&&d.app==='planner'&&d.v===2&&d.items&&d.scenarios&&d.scenarios.length&&d.settings&&d.settings.month}
+function sig(d){return JSON.stringify(toRows(d))}
+
+/* ---------- local copy (works without internet) ---------- */
+var BASE=null, PENDING=false, CHANGES=0, busy=false, again=false, timer=null, SHEET=null;
+function store(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
+function read(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function keepLocal(){store('planner.cache',JSON.stringify({data:D,base:BASE,pending:PENDING}))}
+
+/* ---------- sign-in ---------- */
+var tokenClient=null;
+function token(){var t=JSON.parse(read('planner.token')||'null');return t&&t.until>Date.now()?t.value:null}
+function login(){
+  if(!(window.google&&google.accounts))return alert('Tiada internet atau Google belum dimuatkan. Cuba lagi sekejap.');
+  if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,callback:function(r){
+    if(r.error)return status('Log masuk gagal');
+    store('planner.token',JSON.stringify({value:r.access_token,until:Date.now()+(r.expires_in-60)*1000}));
+    sync();
+  }});
+  tokenClient.requestAccessToken({prompt:''});
+}
+function logout(){
+  if(PENDING&&!confirm('Ada perubahan yang BELUM disimpan ke Sheet. Ia akan hilang. Teruskan?'))return;
+  store('planner.token',null);store('planner.cache',null);location.reload();
+}
+function api(url,opt){
+  var t=token(); if(!t)return Promise.reject({login:true});
+  opt=opt||{}; opt.headers={Authorization:'Bearer '+t}; opt.cache='no-store';
+  if(opt.body){opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(opt.body)}
+  return fetch(url,opt).then(function(r){
+    if(r.status===401){store('planner.token',null);throw {login:true}}
+    if(!r.ok)return r.text().then(function(x){var m=x;try{m=JSON.parse(x).error.message}catch(e){}throw new Error(m)});
+    return r.status===204?null:r.json();
+  });
+}
+function find(name,type){
+  var q="name='"+name+"' and mimeType='"+type+"' and trashed=false";
+  return api(DRIVE+'?orderBy=createdTime&fields=files(id,name)&q='+encodeURIComponent(q)).then(function(r){return r.files[0]||null});
+}
+function findSheet(){
+  return find(SHEET_NAME,SHEET_TYPE).then(function(f){SHEET=f?f.id:null;return SHEET});
+}
+function readSheet(){
+  var q=NAMES.map(function(n){return 'ranges='+encodeURIComponent(n)}).join('&');
+  return api(SHEETS+'/'+SHEET+'/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER&'+q).then(function(r){
+    var rows={};NAMES.forEach(function(n,i){rows[n]=r.valueRanges[i].values||[]});
+    var d=fromRows(rows);return validData(d)?d:null;
+  });
+}
+function sheetIds(){
+  return api(SHEETS+'/'+SHEET+'?fields=sheets.properties(sheetId,title)').then(function(r){
+    var m={};r.sheets.forEach(function(s){m[s.properties.title]=s.properties.sheetId});return m;
+  });
+}
+// One request for every tab: Google applies all of it or none of it.
+function writeSheet(d){
+  var rows=toRows(d);
+  return sheetIds().then(function(ids){
+    var reqs=[];
+    NAMES.forEach(function(t){
+      if(ids[t]===undefined)throw new Error('Tab "'+t+'" tiada dalam Sheet. Pulihkan dari version history.');
+      var c=cols(t);
+      reqs.push({updateSheetProperties:{properties:{sheetId:ids[t],gridProperties:{rowCount:rows[t].length+200,columnCount:c.length,frozenRowCount:1}},fields:'gridProperties.rowCount,gridProperties.columnCount,gridProperties.frozenRowCount'}});
+      reqs.push({updateCells:{range:{sheetId:ids[t]},fields:'userEnteredValue,userEnteredFormat',rows:rows[t].map(function(r,n){return {values:r.map(function(v,i){
+        var cell={};
+        if(n===0){cell.userEnteredValue={stringValue:v};cell.userEnteredFormat={textFormat:{bold:true}};return cell}
+        if(v!=='')cell.userEnteredValue=typeof v==='number'?{numberValue:v}:{stringValue:v};
+        if(c[i].t!=='n')cell.userEnteredFormat={numberFormat:{type:'TEXT'}};
+        return cell;
+      })}})}});
+    });
+    return api(SHEETS+'/'+SHEET+':batchUpdate',{method:'POST',body:{requests:reqs}});
+  });
+}
+function createSheet(){
+  return api(SHEETS,{method:'POST',body:{properties:{title:SHEET_NAME,timeZone:'Asia/Kuala_Lumpur'},
+    sheets:NAMES.map(function(n,i){return {properties:{sheetId:i+1,title:n}}})}}).then(function(r){SHEET=r.spreadsheetId});
+}
+/* ---------- daily backup copy in Drive ---------- */
+function folder(){
+  return find(FOLDER_NAME,FOLDER_TYPE).then(function(f){return f?f.id:api(DRIVE,{method:'POST',body:{name:FOLDER_NAME,mimeType:FOLDER_TYPE}}).then(function(x){return x.id})});
+}
+function backup(force){
+  var day=today(), name='Planner backup '+day+(force?' '+new Date().toTimeString().slice(0,8).replace(/:/g,''):'');
+  if(!force&&read('planner.backup')===day)return Promise.resolve();
+  return find(name,SHEET_TYPE).then(function(f){
+    if(f)return;
+    return folder().then(function(dir){
+      return api(DRIVE+'/'+SHEET+'/copy',{method:'POST',body:{name:name,parents:[dir]}}).then(function(){
+        var q="'"+dir+"' in parents and trashed=false";
+        return api(DRIVE+'?orderBy=createdTime desc&pageSize=200&fields=files(id)&q='+encodeURIComponent(q)).then(function(r){
+          return Promise.all(r.files.slice(KEEP).map(function(o){return api(DRIVE+'/'+o.id,{method:'PATCH',body:{trashed:true}})}));
+        });
+      });
+    });
+  }).then(function(){store('planner.backup',day);return checkBackup()});
+}
+
+// Masa backup terakhir diambil dari folder Drive, jadi backup dari peranti lain pun dikira.
+var backupChecked=false;
+function showBackup(){
+  var t=read('planner.backupAt'), el=$('lastBackup');
+  el.textContent=t?'Backup terakhir: '+new Date(t).toLocaleString('ms-MY',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'Backup terakhir: belum ada';
+}
+function checkBackup(){
+  return find(FOLDER_NAME,FOLDER_TYPE).then(function(f){
+    if(!f)return;
+    var q="'"+f.id+"' in parents and trashed=false";
+    return api(DRIVE+'?orderBy=createdTime desc&pageSize=1&fields=files(createdTime)&q='+encodeURIComponent(q)).then(function(r){
+      if(r.files&&r.files.length)store('planner.backupAt',r.files[0].createdTime);
+      backupChecked=true; showBackup();
+    });
+  }).catch(function(e){console.warn(e)});
+}
+
+/* ---------- sync ---------- */
+function adopt(d){D=d;BASE=sig(d);PENDING=false;keepLocal();status('Disimpan ke Sheet');render()}
+function sync(){
+  if(busy){again=true;return}
+  if(!token()){status(PENDING?'Belum sync - tekan Log masuk':'Tekan Log masuk untuk sync');return render()}
+  busy=true; status(PENDING?'Menyimpan…':'Sync…');
+  var done=function(){busy=false;if(!backupChecked&&SHEET)checkBackup();if(again){again=false;sync()}};
+  (SHEET?Promise.resolve(SHEET):findSheet()).then(function(){
+    if(!SHEET){status(D?'Belum ada Sheet - import data':'Import data');return render()}
+    return readSheet().then(function(remote){
+      if(!remote){
+        if(D&&BASE)throw new Error('Sheet tak boleh dibaca. Semak tab dalam Sheet (version history).');
+        status('Import data');return render();
+      }
+      var theirs=sig(remote), force=false;
+      if(!D||!PENDING){
+        if(D&&theirs===sig(D)){BASE=theirs;keepLocal();return status('Disimpan ke Sheet')}
+        return adopt(remote);
+      }
+      if(theirs!==BASE){
+        if(theirs===sig(D))return adopt(remote);
+        if(confirm('Data dalam Sheet berubah dari peranti lain.\n\nOK = guna data Sheet (perubahan di peranti ini dibuang)\nCancel = tulis data peranti ini ke Sheet (versi Sheet di-backup dulu)'))return adopt(remote);
+        force=true;
+      }
+      var at=CHANGES, mine=JSON.parse(JSON.stringify(D));
+      return backup(force).then(function(){return writeSheet(mine)}).then(function(){
+        BASE=sig(mine);
+        if(at===CHANGES){PENDING=false;status('Disimpan ke Sheet')}else again=true;
+        keepLocal();
+      });
+    });
+  }).then(done,function(e){
+    busy=false;again=false;
+    if(e&&e.login){status('Tekan Log masuk untuk sync');return render()}
+    status(PENDING?'Belum sync - cuba lagi nanti':'Tak dapat sync');
+    console.warn(e); $('msg').textContent=(e&&e.message)||'';
+    clearTimeout(timer);timer=setTimeout(sync,20000);
+  });
+}
+function changed(){PENDING=true;CHANGES++;keepLocal();status('Belum disimpan…');render();clearTimeout(timer);timer=setTimeout(sync,900)}
+function importFile(f){
+  if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    var j;try{j=JSON.parse(r.result)}catch(e){return alert('Fail tak boleh dibaca.')}
+    if(!validData(j))return alert('Bukan fail data planner yang betul (planner_data_import.json).');
+    if(!token())return alert('Log masuk dulu.');
+    status('Mencipta Sheet…');
+    findSheet().then(function(){
+      if(!SHEET)return createSheet().then(function(){return true});
+      return readSheet().then(function(old){
+        if(!old)return true;
+        if(!confirm('Sheet sedia ada akan diganti dengan fail ini. Backup dibuat dulu. Teruskan?'))return false;
+        return backup(true).then(function(){return true});
+      });
+    }).then(function(go){
+      if(!go)return sync();
+      migrate(j);
+      return writeSheet(j).then(function(){tab='Dashboard';adopt(j)});
+    }).catch(function(e){status('Import gagal');alert(e&&e.login?'Log masuk semula.':'Import gagal: '+e.message)});
+  };
+  r.readAsText(f);
+}
+function exportFile(){
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));
+  a.download='planner_data_'+today()+'.json';a.click();
+}
+
+(function(){
+  var c=JSON.parse(read('planner.cache')||'null');
+  if(c&&validData(c.data)){D=migrate(c.data);BASE=c.base;PENDING=c.pending}
+  render(); showBackup(); sync();
+})();
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&token())sync()});
+window.addEventListener('online',function(){sync()});
+window.addEventListener('offline',function(){status('Tiada internet')});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
