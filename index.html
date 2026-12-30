@@ -125,6 +125,7 @@ fieldset.time{border:0;margin:0;padding:0;min-width:0;display:grid;grid-template
 .lmeta{display:flex;justify-content:space-between;gap:10px;padding:1px 0}
 .lpay{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .pill{font-size:13px}.pill.ok{color:#1a9e5f;font-weight:700}.pill.late{color:#d63b2f;font-weight:700}
+.cyc{display:flex;align-items:center;gap:6px;margin-bottom:10px;font-size:13px}.cyc>div{flex:1;min-width:0;text-align:center}.cyc button{width:34px;height:34px;flex:none;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px}.cyc select{flex:none;width:auto;font-size:12px;padding:6px}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -351,13 +352,13 @@ function chartCard(ym){
 function delGoal(id){var g=byId(D.goals,id);if(!sure('matlamat '+g.name))return;D.goals=D.goals.filter(function(x){return x!==g});changed()}
 function delHoliday(h){if(!sure('cuti '+nice(h)))return;D.holidays=D.holidays.filter(function(x){return x!==h});changed()}
 function setting(k,v){D.settings[k]=v;changed()}
+// Pemilih cycle kecil, dipaparkan di atas setiap page.
 function picker(){
   var p=period(), s=D.settings;
-  return '<div class="pick"><button class="b" aria-label="Bulan sebelum" onclick="moveView(-1)">‹</button><div style="text-align:center"><b>'+niceM(s.month)+'</b><div class="sub">'+nice(p.from)+' – '+nice(p.to)+'</div>'+
-   '<select onchange="setting(\'view\',this.value)"><option value="cycle"'+(s.view==='cycle'?' selected':'')+'>Kitaran gaji</option><option value="month"'+(s.view==='month'?' selected':'')+'>Bulan kalendar</option></select></div>'+
-   '<button class="b" aria-label="Bulan depan" onclick="moveView(1)">›</button></div>';
+  return '<div class="cyc"><button aria-label="Cycle sebelum" onclick="moveView(-1)">‹</button><div><b>'+niceM(s.month)+'</b> <span class="sub">'+nice(p.from)+' – '+nice(p.to)+'</span></div><button aria-label="Cycle seterusnya" onclick="moveView(1)">›</button>'+
+    '<select aria-label="Jenis paparan" onchange="setting(\'view\',this.value)"><option value="cycle"'+(s.view==='cycle'?' selected':'')+'>Gaji</option><option value="month"'+(s.view==='month'?' selected':'')+'>Kalendar</option></select></div>';
 }
-function moveView(n){var m=ymi(mi(D.settings.month)+n);if(m<'2026-01')return;setting('month',m)}
+function moveView(n){var m=ymi(mi(D.settings.month)+n);if(m<'2026-01')return;fpMonth=m;setting('month',m)}
 // Kenaikan gaji: 'raise.YYYY-MM' = nombor senario yang berkuat kuasa dari bulan tu.
 function raiseMonths(){return Object.keys(D.settings).filter(function(k){return k.indexOf('raise.')===0}).map(function(k){return k.slice(6)}).sort()}
 function baseScen(ym){var m=raiseMonths().filter(function(x){return x<=ym}).pop();return m?D.settings['raise.'+m]:D.settings.scenario}
@@ -457,6 +458,7 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['2.4','30 Dis 2026',['Pemilih cycle kecil di setiap page']],
   ['2.3','30 Dis 2026',['Ikut minggu untuk Foodpanda sahaja','ShopeeFood ikut hari, dengan tarikh duit masuk dan status']],
   ['2.2','30 Dis 2026',['Pinjaman disusun ikut tarikh bayaran']],
   ['2.1','30 Dis 2026',['Tab Pinjaman direka semula']],
@@ -519,7 +521,7 @@ function figures(){
 var PAGES={};
 PAGES.Dashboard=function(){
   var f=figures(), p=period(), next=payNext();
-  var h=picker()+'<div class="card">'+scenarioSelect()+'</div><div class="grid">'+
+  var h='<div class="card">'+scenarioSelect()+'</div><div class="grid">'+
     stat('Gaji Bersih + P-Hailing',rm(f.income),'gaji '+rm(takeHome())+' + P-Hailing masuk '+rm(f.panda))+stat('Paid so far',rm(f.paid))+
     stat('Belum bayar',rm(f.left),f.un.length+' item')+stat('Baki tunai selepas semua',rm(f.cash),'',f.cash<0?'neg':'')+stat('Overdue (carried)',rm(f.over),'',f.over>0?'neg':'')+'</div>';
   var sal=tot(f.list.filter(function(x){return x.pay==='Salary'&&x.due>=p.from}));
@@ -535,7 +537,7 @@ PAGES.Dashboard=function(){
 function setFirst(i,v){D.payfirst[i]=v;changed()}
 PAGES.Budget=function(){
   var f=figures(), old=carried();
-  var h=picker()+'<div class="grid">'+stat('Jumlah',rm(f.paid+f.left))+stat('Dibayar',rm(f.paid))+stat('Belum bayar',rm(f.left))+'</div>';
+  var h='<div class="grid">'+stat('Jumlah',rm(f.paid+f.left))+stat('Dibayar',rm(f.paid))+stat('Belum bayar',rm(f.left))+'</div>';
   var soon=addDays(today(),7);
   GROUPS.forEach(function(k){
     var a=f.list.filter(function(x){return groupOf(x.pay)===k}), un=a.filter(function(x){return !x.paid}), done=a.filter(function(x){return x.paid}), id='b-'+k;
@@ -808,7 +810,7 @@ function barsCard(){
 }
 PAGES.Dashboard=function(){
   var f=figures(), p=period(), next=payNext(), total=f.paid+f.left, pct=total?Math.round(100*f.paid/total):0;
-  var h=picker();
+  var h='';
   h+='<div class="cols c2 block"><div class="card"><div class="hero">'+donut(pct)+'<div><div class="sub">Baki tunai selepas semua</div><div class="num '+(f.cash<0?'neg':'')+'">'+rm(f.cash)+'</div>'+scenarioSelect()+'</div></div>'+
      '<div class="duo"><div><span>Gaji Bersih + P-Hailing</span>'+rm(f.income)+'</div><div><span>Sudah dibayar</span>'+rm(f.paid)+'</div></div>'+
      '<div class="duo"><div><span>Belum bayar ('+f.un.length+')</span>'+rm(f.left)+'</div><div><span>Tunggakan dibawa</span><b class="'+(f.over>0?'neg':'')+'">'+rm(f.over)+'</b></div></div>'+
@@ -835,7 +837,7 @@ function render(){
   $('nav').style.display=D?'':'none';
   LIST=[];
   $('login').style.display=token()?'none':'';
-  if(D){$('main').innerHTML=(tab==='Dashboard'||tab==='Income'||tab==='Setting'?peribadiCard():'')+(tab==='Dashboard'||tab==='Budget'?dueWarning():'')+PAGES[tab]()+(tab==='Setting'?logCard():'');return}
+  if(D){$('main').innerHTML=(tab!=='FP SF'?picker():'')+(tab==='Dashboard'||tab==='Income'||tab==='Setting'?peribadiCard():'')+(tab==='Dashboard'||tab==='Budget'?dueWarning():'')+PAGES[tab]()+(tab==='Setting'?logCard():'');return}
   $('main').innerHTML=token()?importCard():'<div class="card"><h3>Pengurusan Kewangan</h3><div class="sub">Log masuk dengan akaun Google awak. Data disimpan dalam Drive awak sendiri.</div><p><button class="b" onclick="login()">Log masuk Google</button></p></div>';
 }
 function go(t){tab=t;render();scrollTo(0,0)}
