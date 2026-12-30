@@ -126,6 +126,7 @@ fieldset.time{border:0;margin:0;padding:0;min-width:0;display:grid;grid-template
 .lpay{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .pill{font-size:13px}.pill.ok{color:#1a9e5f;font-weight:700}.pill.late{color:#d63b2f;font-weight:700}
 .cyc{display:flex;align-items:center;gap:6px;margin-bottom:10px;font-size:13px}.cyc>div{flex:1;min-width:0;text-align:center}.cyc button{width:34px;height:34px;flex:none;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px}.cyc select{flex:none;width:auto;font-size:12px;padding:6px}
+.terkunci>*:not(#kunciSkrin){visibility:hidden}#kunciSkrin{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}#kunciKod{width:200px;font-size:28px;letter-spacing:10px;text-align:center}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -458,6 +459,7 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['2.5','30 Dis 2026',['Kunci passcode 6 digit']],
   ['2.4','30 Dis 2026',['Pemilih cycle kecil di setiap page']],
   ['2.3','30 Dis 2026',['Ikut minggu untuk Foodpanda sahaja','ShopeeFood ikut hari, dengan tarikh duit masuk dan status']],
   ['2.2','30 Dis 2026',['Pinjaman disusun ikut tarikh bayaran']],
@@ -736,7 +738,7 @@ PAGES.Setting=function(){
     fold('import','Import data','guna sekali',importCard())+
     '<button class="l neg" onclick="logout()">Log keluar peranti ini</button>';
   var tema={auto:'Auto',light:'Cerah',dark:'Gelap'}[getTheme()];
-  return '<div class="settings">'+group('gaji','Gaji','',gaji)+group('cuti','Cuti umum',depan.length+' akan datang',cuti)+group('phail','P-Hailing','Sasaran '+rm(num(D.settings.fpTarget)),phail)+group('paparan','Paparan',tema,paparan)+group('data','Data dan backup','',data)+'</div>';
+  return '<div class="settings">'+group('gaji','Gaji','',gaji)+group('cuti','Cuti umum',depan.length+' akan datang',cuti)+group('phail','P-Hailing','Sasaran '+rm(num(D.settings.fpTarget)),phail)+group('paparan','Paparan',tema,paparan)+group('kunci','Keselamatan',kunciData()?'Passcode hidup':'Tiada passcode',borangKod())+group('data','Data dan backup','',data)+'</div>';
 };
 
 // Amaran bil: ikut tarikh hari ini, bukan bulan yang sedang dipilih.
@@ -1129,7 +1131,62 @@ function exportFile(){
   a.download='planner_data_'+today()+'.json';a.click();
 }
 
+/* ---------- kunci passcode (kunci skrin pada peranti ini sahaja) ---------- */
+var KUNCI_LEPAS=5*60*1000, sorokPada=0;
+function kunciData(){try{return JSON.parse(read('planner.kunci'))}catch(e){return null}}
+function hashKod(kod,salt){
+  return crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+kod)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('')});
+}
+function semakKod(kod){
+  var k=kunciData(); if(!k)return Promise.resolve(true);
+  if(k.tunggu>Date.now())return Promise.reject('Cuba lagi dalam '+Math.ceil((k.tunggu-Date.now())/1000)+' saat.');
+  return hashKod(kod,k.salt).then(function(h){
+    if(h===k.hash){k.salah=0;k.tunggu=0;store('planner.kunci',JSON.stringify(k));return true}
+    k.salah=(k.salah||0)+1; if(k.salah>=5){k.salah=0;k.tunggu=Date.now()+30000}
+    store('planner.kunci',JSON.stringify(k)); return Promise.reject(k.tunggu>Date.now()?'Salah 5 kali. Tunggu 30 saat.':'Passcode salah.');
+  });
+}
+function kunci(){
+  if(!kunciData()||document.getElementById('kunciSkrin'))return;
+  var d=document.createElement('div'); d.id='kunciSkrin'; d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true');
+  d.innerHTML='<div><h2>Masukkan passcode</h2><input id="kunciKod" type="password" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="Passcode 6 digit"><p id="kunciMsg" class="neg" role="alert"></p><button class="l" id="kunciLupa">Lupa passcode</button></div>';
+  document.body.appendChild(d); document.body.classList.add('terkunci');
+  var box=document.getElementById('kunciKod'); box.focus();
+  box.oninput=function(){
+    if(box.value.length<6)return;
+    var kod=box.value; box.value='';
+    semakKod(kod).then(function(){d.remove();document.body.classList.remove('terkunci')},function(m){document.getElementById('kunciMsg').textContent=m});
+  };
+  document.getElementById('kunciLupa').onclick=function(){
+    if(!confirm('Padam salinan data pada phone ni dan log masuk semula dengan Google?\n\nPerubahan yang belum sync akan hilang.'))return;
+    store('planner.kunci',null);store('planner.token',null);store('planner.cache',null);location.reload();
+  };
+}
+function simpanKod(){
+  var lama=$('k_lama'), a=$('k_baru').value, b=$('k_ulang').value;
+  if(!/^\d{6}$/.test(a))return alert('Passcode mesti 6 digit.');
+  if(a!==b)return alert('Dua passcode baru tak sama.');
+  semakKod(lama?lama.value:'').then(function(){
+    var salt=Array.from(crypto.getRandomValues(new Uint8Array(16))).join('.');
+    return hashKod(a,salt).then(function(h){store('planner.kunci',JSON.stringify({salt:salt,hash:h}));alert('Passcode disimpan.');render()});
+  }).catch(function(m){alert(typeof m==='string'?m:'Tak dapat simpan passcode.')});
+}
+function buangKod(){
+  semakKod($('k_lama').value).then(function(){store('planner.kunci',null);alert('Passcode dibuang.');render()},function(m){alert(m)});
+}
+function borangKod(){
+  var ada=!!kunciData();
+  function box(id,label){return '<label>'+label+'<input id="'+id+'" type="password" inputmode="numeric" autocomplete="off" maxlength="6"></label>'}
+  return '<div class="sub">Kunci skrin untuk phone ni sahaja. Diminta bila buka app, atau selepas 5 minit ditinggalkan.</div><div class="form" style="margin-top:8px">'+
+    (ada?box('k_lama','Passcode sekarang'):'')+box('k_baru','Passcode baru (6 digit)')+box('k_ulang','Ulang passcode baru')+
+    '<button class="b" onclick="simpanKod()">'+(ada?'Tukar passcode':'Hidupkan passcode')+'</button>'+(ada?'<button class="l neg" onclick="buangKod()">Buang passcode</button>':'')+'</div>';
+}
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden)sorokPada=Date.now(); else if(sorokPada&&Date.now()-sorokPada>KUNCI_LEPAS)kunci();
+});
+
 (function(){
+  kunci();
   var c=JSON.parse(read('planner.cache')||'null');
   if(c&&validData(c.data)){D=migrate(c.data);BASE=c.base;PENDING=c.pending}
   render(); showBackup(); sync();
