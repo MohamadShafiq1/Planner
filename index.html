@@ -127,6 +127,7 @@ fieldset.time{border:0;margin:0;padding:0;min-width:0;display:grid;grid-template
 .pill{font-size:13px}.pill.ok{color:#1a9e5f;font-weight:700}.pill.late{color:#d63b2f;font-weight:700}
 .cyc{display:flex;align-items:center;gap:6px;margin-bottom:10px;font-size:13px}.cyc>div{flex:1;min-width:0;text-align:center}.cyc button{width:34px;height:34px;flex:none;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px}.cyc select{flex:none;width:auto;font-size:12px;padding:6px}
 .terkunci>*:not(#kunciSkrin){visibility:hidden}#kunciSkrin{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}#kunciKod{width:200px;font-size:28px;letter-spacing:10px;text-align:center}
+.versi{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px}.versi button{flex:none}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -459,6 +460,7 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['2.6','30 Dis 2026',['Butang Muat semula dan tarikh kemas kini terakhir']],
   ['2.5','30 Dis 2026',['Kunci passcode 6 digit']],
   ['2.4','30 Dis 2026',['Pemilih cycle kecil di setiap page']],
   ['2.3','30 Dis 2026',['Ikut minggu untuk Foodpanda sahaja','ShopeeFood ikut hari, dengan tarikh duit masuk dan status']],
@@ -839,7 +841,7 @@ function render(){
   $('nav').style.display=D?'':'none';
   LIST=[];
   $('login').style.display=token()?'none':'';
-  if(D){$('main').innerHTML=(tab!=='FP SF'?picker():'')+(tab==='Dashboard'||tab==='Income'||tab==='Setting'?peribadiCard():'')+(tab==='Dashboard'||tab==='Budget'?dueWarning():'')+PAGES[tab]()+(tab==='Setting'?logCard():'');return}
+  if(D){$('main').innerHTML=(VERSI_BARU||tab==='Setting'?versiKad():'')+(tab!=='FP SF'?picker():'')+(tab==='Dashboard'||tab==='Income'||tab==='Setting'?peribadiCard():'')+(tab==='Dashboard'||tab==='Budget'?dueWarning():'')+PAGES[tab]()+(tab==='Setting'?logCard():'');return}
   $('main').innerHTML=token()?importCard():'<div class="card"><h3>Pengurusan Kewangan</h3><div class="sub">Log masuk dengan akaun Google awak. Data disimpan dalam Drive awak sendiri.</div><p><button class="b" onclick="login()">Log masuk Google</button></p></div>';
 }
 function go(t){tab=t;render();scrollTo(0,0)}
@@ -1194,6 +1196,37 @@ document.addEventListener('visibilitychange',function(){
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&token())sync()});
 window.addEventListener('online',function(){sync()});
 window.addEventListener('offline',function(){status('Tiada internet')});
+/* ---------- versi baru ---------- */
+var VERSI_BARU=null, DIUBAH=null;
+function ambilPelayan(){
+  return fetch(location.pathname+'?semak='+Date.now(),{cache:'no-store'}).then(function(r){
+    if(!r.ok)throw new Error('gagal'); DIUBAH=r.headers.get('last-modified');
+    return r.text();
+  });
+}
+function semakVersi(){
+  if(location.protocol!=='https:')return;
+  var dulu=String(VERSI_BARU)+DIUBAH;
+  ambilPelayan().then(function(t){
+    var m=t.match(/var LOG=\[\s*\['([\d.]+)'/);
+    VERSI_BARU=m&&m[1]!==LOG[0][0]?m[1]:null;
+    if(D&&dulu!==String(VERSI_BARU)+DIUBAH&&(VERSI_BARU||tab==='Setting')&&!document.getElementById('kunciSkrin'))render();
+  }).catch(function(){});
+}
+// Cache dibuang hanya selepas pelayan dapat dihubungi, supaya app tak hilang bila offline.
+function muatSemula(){
+  ambilPelayan().then(function(){
+    var a=window.caches?caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}):Promise.resolve();
+    var b='serviceWorker' in navigator?navigator.serviceWorker.getRegistration().then(function(r){return r&&r.update()}):Promise.resolve();
+    return Promise.all([a,b]).catch(function(){}).then(function(){location.reload()});
+  }).catch(function(){alert('Tiada sambungan. Cuba lagi bila ada internet.')});
+}
+function versiKad(){
+  var bila=DIUBAH?new Date(DIUBAH).toLocaleString('ms-MY',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):LOG[0][1];
+  return '<div class="card versi"><div><b>Versi '+LOG[0][0]+'</b><div class="sub">Kemas kini terakhir: '+bila+'</div>'+(VERSI_BARU?'<div class="neg">Versi '+VERSI_BARU+' dah ada</div>':'')+'</div><button class="b" onclick="muatSemula()">Muat semula</button></div>';
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)semakVersi()});
+semakVersi();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 </script>
 </body>
