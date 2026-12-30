@@ -137,6 +137,7 @@ input.kod{-webkit-text-security:disc}
 .hari{border-top:1px solid var(--line);font-size:14px}.hari .fold summary{padding:7px 0;font-weight:400;align-items:center}.hari summary .sub{display:block;font-size:12px}.hari summary>span:last-child{white-space:nowrap}
 .br{display:flex;justify-content:space-between;gap:12px;padding:2px 0 2px 16px;font-size:13px}.hari .actions{margin:6px 0 8px;padding-left:16px}.ok{color:#1a9e5f}
 .mg .fold summary{padding:2px 0 4px;font-weight:400}.mg summary>span:last-child{white-space:nowrap}
+.row .grow select.pilih{display:block;width:auto;max-width:100%;margin-top:5px;font-size:13px;padding:4px 8px}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -475,6 +476,7 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['3.4','30 Dis 2026',['Bil boleh disusun ikut kategori, cara bayar atau tarikh']],
   ['3.3','30 Dis 2026',['Butiran mingguan Foodpanda']],
   ['3.2','30 Dis 2026',['Butiran harian P-Hailing dibuka dengan tekan']],
   ['3.1','30 Dis 2026',['Senarai harian P-Hailing dipadatkan']],
@@ -591,12 +593,46 @@ function totalBillStat(){
 }
 PAGES.Items=function(){
   var h='<div class="grid">'+billStat()+totalBillStat()+'</div>'+addFold('Bill','+ Tambah bil');
-  GROUPS.forEach(function(k){
-    var a=D.items.filter(function(i){return groupOf(i.pay)===k&&!i.n&&i.on&&!(i.end&&i.end<today().slice(0,7))});
-    h+='<div class="card sgroup">'+fold('i-'+k,bm(k),a.length+' bil · '+rm(tot(a)),a.map(function(i){return '<div class="row"><div class="grow">'+esc(i.name)+'<div class="sub">Hari '+i.day+(i.end?' · berhenti selepas '+niceM(i.end):'')+'</div></div><select style="width:auto" onchange="setPay(\''+i.id+'\',this.value)">'+['Salary','FP SF','Others'].map(function(p){return '<option value="'+p+'"'+(p===i.pay?' selected':'')+'>'+bm(p)+'</option>'}).join('')+'</select><div class="right">'+rm(i.amt)+'<br><button class="l" onclick="baseAmt(\''+i.id+'\')">ubah</button> <button class="l" onclick="stopBill(\''+i.id+'\')">henti</button></div></div>'}).join('')||'<div class="sub">Tiada bil.</div>')+'</div>';
+  var bils=D.items.filter(function(i){return !i.n&&i.on&&!(i.end&&i.end<today().slice(0,7))}), susun=susunBil();
+  h+='<div class="seg3" role="group" aria-label="Susun bil" style="margin-bottom:12px;background:var(--line)">'+[['kat','Kategori'],['bayar','Cara bayar'],['tarikh','Tarikh']].map(function(o){return '<button aria-pressed="'+(susun===o[0])+'" onclick="setSusun(\''+o[0]+'\')">'+o[1]+'</button>'}).join('')+'</div>';
+  if(susun==='tarikh'){
+    bils.map(function(i){return {i:i,due:dueBil(i)}}).sort(function(a,b){return (a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:0}).forEach(function(x,n){
+      if(!n)h+='<div class="card sgroup">';
+      h+=barisBil(x.i,'bayar',x.due?(x.due<today()?'<span class="neg">Lewat · '+nice(x.due)+'</span>':'Perlu bayar '+nice(x.due))+(amountOf(x.i,x.due.slice(0,7))!==num(x.i.amt)?' · bulan tu '+rm(amountOf(x.i,x.due.slice(0,7))):''):'Tiada tarikh seterusnya');
+    });
+    return h+(bils.length?'</div>':'<div class="card">Tiada bil.</div>');
+  }
+  var senarai=susun==='kat'?KAT.map(function(t,n){return {id:'c-'+n,nama:t,a:bils.filter(function(i){return katOf(i)===n+1})}}).filter(function(g){return g.a.length})
+    :GROUPS.map(function(k){return {id:'i-'+k,nama:bm(k),a:bils.filter(function(i){return groupOf(i.pay)===k})}});
+  senarai.forEach(function(g){
+    g.a.sort(function(a,b){return a.day-b.day});
+    h+='<div class="card sgroup">'+fold(g.id,g.nama,g.a.length+' bil · '+rm(tot(g.a)),g.a.map(function(i){return barisBil(i,susun,'Hari '+i.day+(i.end?' · berhenti selepas '+niceM(i.end):''))}).join('')||'<div class="sub">Tiada bil.</div>')+'</div>';
   });
   return h;
 };
+// Kategori diteka daripada nama. Pilihan sendiri disimpan sebagai 'cat.<id>' dalam tab Settings.
+var KAT=['Rumah & utiliti','Telefon & internet','Kenderaan','Kad kredit & BNPL','Simpanan & insurans','Dapur & keluarga','Lain-lain'];
+var KAT_TEKA=[[/tnb|elektrik|\bair\b|indah water|rumah|sewa|maintenance|\bgas\b/i,1],[/digi|unifi|maxis|celcom|u ?mobile|\btime\b|\byes\b|internet|telefon/i,2],[/kereta|motor|road ?tax|petrol|\btol\b|parking/i,3],[/\bcc\b|kad kredit|pay ?later|postpaid|atome|loan|aha ?pay/i,4],[/sspn|\basb\b|tabung|simpan|insur|takaful/i,5],[/dapur|grocer|sekolah|anak|taska/i,6]];
+function katOf(i){
+  var k=D.settings['cat.'+i.id]; if(k>=1&&k<=KAT.length)return k;
+  var t=KAT_TEKA.filter(function(r){return r[0].test(i.name)})[0];
+  return t?t[1]:KAT.length;
+}
+function setKat(id,v){D.settings['cat.'+id]=+v;changed()}
+function susunBil(){var s=read('planner.susun');return s==='bayar'||s==='tarikh'?s:'kat'}
+function setSusun(v){store('planner.susun',v);render()}
+// Tarikh bil belum dibayar yang pertama, bermula bulan ni.
+function dueBil(it){
+  var m=mi(today().slice(0,7));
+  for(var k=0;k<13;k++){var ym=ymi(m+k); if(active(it,ym)&&it.ticks[ym]!==1)return dayIn(ym,it.day)}
+  return '';
+}
+function barisBil(i,susun,nota){
+  var pilih=susun==='kat'
+    ?'<select aria-label="Kategori '+esc(i.name)+'" class="pilih" onchange="setKat(\''+i.id+'\',this.value)">'+KAT.map(function(t,n){return '<option value="'+(n+1)+'"'+(katOf(i)===n+1?' selected':'')+'>'+t+'</option>'}).join('')+'</select>'
+    :'<select aria-label="Bayar dari '+esc(i.name)+'" class="pilih" onchange="setPay(\''+i.id+'\',this.value)">'+['Salary','FP SF','Others'].map(function(p){return '<option value="'+p+'"'+(p===i.pay?' selected':'')+'>'+bm(p)+'</option>'}).join('')+'</select>';
+  return '<div class="row"><div class="grow">'+esc(i.name)+'<div class="sub">'+nota+'</div>'+pilih+'</div><div class="right">'+rm(i.amt)+'<br><button class="l" onclick="baseAmt(\''+i.id+'\')">ubah</button> <button class="l" onclick="stopBill(\''+i.id+'\')">henti</button></div></div>';
+}
 function addItem(){
   var t=$('a_type').value,name=$('a_name').value.trim(),amt=num($('a_amt').value),due=$('a_due').value,pay=$('a_pay').value,n=parseInt($('a_n').value,10);
   if(!name||!(amt>0)||!due)return alert('Isi nama, amaun dan tarikh.');
