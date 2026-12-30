@@ -134,6 +134,7 @@ input.kod{-webkit-text-security:disc}
 .minggu{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:0 20px}.mg{padding:7px 0;border-top:1px solid var(--line);min-width:0}
 .mbawah{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px}.mbawah select{width:auto;max-width:100%;font-size:12px;padding:3px 6px;min-height:0;margin:0}
 .brand .logo{width:26px;height:26px;flex:none;vertical-align:middle;margin-right:8px}
+.hari{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.hari .grow{flex:1;min-width:0}.hari .sub{font-size:12px}.hari>b{white-space:nowrap}.hari button{flex:none}.hari button.ok{color:#1a9e5f}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -466,6 +467,7 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['3.1','30 Dis 2026',['Senarai harian P-Hailing dipadatkan']],
   ['3.0','30 Dis 2026',['Nama ditukar ke Urus Wang','Ikon baru']],
   ['2.9','30 Dis 2026',['Logo baru']],
   ['2.8','30 Dis 2026',['Foodpanda ikut minggu dipadatkan']],
@@ -666,13 +668,17 @@ PAGES['FP SF']=function(){
         '<div class="mbawah"><span class="sub">Gaji '+nice(payDay(w))+' · potongan '+rm(v.d)+'</span>'+weekSelect(w)+'</div></div>'}).join('')||'<div class="sub">Tiada rekod.</div>')+'</div></div>';
   }
   var days=t.keys.filter(function(k){return hasPlat(D.fp[k],plat)}).reverse();
-  h+='<div class="card"><h3 style="color:'+P.color+'">'+(plat==='sf'?'ShopeeFood harian':'Hari · Foodpanda')+'</h3>'+(days.map(function(k){var x=D.fp[k], info='', status='';
+  // Satu baris padat setiap hari; 5 terkini nampak, yang lain dilipat. Padam dibuat melalui "ubah".
+  function hari(k){var x=D.fp[k], info=jm(x.hours), status='';
     if(plat==='sf'){
       var masuk=x.cashout==='Same day'?k:addDays(k,1), sudah=has(x,'in')?String(x['in'])==='1':masuk<=today();
-      info='<div class="sub">Masuk '+nice(masuk)+(x.cashout==='Same day'?' (hari sama)':' (esok hari)')+'</div>';
-      status='<button class="l '+(sudah?'':'neg')+'" aria-label="Status duit '+nice(k)+', tekan untuk tukar" onclick="sfStatus(\''+k+'\','+(sudah?0:1)+')">'+(sudah?'✓ Diterima':'Belum masuk')+'</button>';
+      info+=' · masuk '+nice(masuk);
+      status='<button class="l '+(sudah?'ok':'neg')+'" aria-label="'+(sudah?'Diterima':'Belum masuk')+', tekan untuk tukar" onclick="sfStatus(\''+k+'\','+(sudah?0:1)+')">'+(sudah?'✓':'Belum')+'</button>';
     }
-    return '<div class="row" style="flex-wrap:wrap"><div class="grow">'+nice(k)+'<div class="sub">'+rm(plat==='fp'?fpNet(x):num(x.sf))+' · '+jm(x.hours)+'</div>'+info+'</div>'+status+'<button class="l" onclick="fpDate=\''+k+'\';render();scrollTo(0,0)">ubah</button><button class="l neg" onclick="delDay(\''+k+'\')">padam</button></div>'}).join('')||'<div class="sub">Tiada rekod.</div>')+'</div>';
+    return '<div class="hari"><div class="grow"><b>'+nice(k)+'</b><div class="sub">'+info+'</div></div><b>'+rm(plat==='fp'?fpNet(x):num(x.sf))+'</b>'+status+'<button class="l" onclick="fpDate=\''+k+'\';render();scrollTo(0,0)">ubah</button></div>';
+  }
+  h+='<div class="card"><h3 style="color:'+P.color+'">'+(plat==='sf'?'ShopeeFood harian':'Hari · Foodpanda')+'</h3>'+(days.slice(0,5).map(hari).join('')||'<div class="sub">Tiada rekod.</div>')+
+    (days.length>5?fold('hari-'+plat,'Lagi '+(days.length-5)+' hari','',days.slice(5).map(hari).join('')):'')+'</div>';
   return h;
 };
 function sfStatus(k,v){D.fp[k]['in']=v;changed()}
