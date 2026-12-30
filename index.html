@@ -136,6 +136,7 @@ input.kod{-webkit-text-security:disc}
 .brand .logo{width:26px;height:26px;flex:none;vertical-align:middle;margin-right:8px}
 .hari{border-top:1px solid var(--line);font-size:14px}.hari .fold summary{padding:7px 0;font-weight:400;align-items:center}.hari summary .sub{display:block;font-size:12px}.hari summary>span:last-child{white-space:nowrap}
 .br{display:flex;justify-content:space-between;gap:12px;padding:2px 0 2px 16px;font-size:13px}.hari .actions{margin:6px 0 8px;padding-left:16px}.ok{color:#1a9e5f}
+.mg .fold summary{padding:2px 0 4px;font-weight:400}.mg summary>span:last-child{white-space:nowrap}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -348,6 +349,12 @@ function hoursInput(e){
   function box(id,label,val,max){return '<label>'+label+'<input id="'+id+'" type="number" min="0"'+(max?' max="'+max+'"':'')+' step="1" inputmode="numeric" value="'+(on?val:'')+'"></label>'}
   return '<fieldset class="time"><legend>Jam bekerja</legend>'+box('f_h','Jam',Math.floor(m/60))+box('f_m','Minit',m%60,59)+'</fieldset>';
 }
+function mingguFP(w){
+  var r={fee:0,quest:0,tip:0,d:0,net:0,h:0,hari:0};
+  for(var i=0;i<7;i++){var e=D.fp[addDays(w,i)]; if(!e||!hasPlat(e,'fp'))continue;
+    r.hari++; r.fee+=num(e.fee); r.quest+=num(e.quest); r.tip+=num(e.tip); r.d+=deduction(e); r.net+=fpNet(e); r.h+=num(e.hours);}
+  return r;
+}
 function chartCard(ym){
   var last=+dayIn(ym,31).slice(8), a=[];
   for(var i=1;i<=last;i++){var k=ym+'-'+pad(i), e=D.fp[k]||{}; a.push({k:k,n:i,fp:D.fp[k]?fpNet(e):0,sf:num(e.sf)})}
@@ -468,6 +475,7 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['3.3','30 Dis 2026',['Butiran mingguan Foodpanda']],
   ['3.2','30 Dis 2026',['Butiran harian P-Hailing dibuka dengan tekan']],
   ['3.1','30 Dis 2026',['Senarai harian P-Hailing dipadatkan']],
   ['3.0','30 Dis 2026',['Nama ditukar ke Urus Wang','Ikon baru']],
@@ -666,8 +674,12 @@ PAGES['FP SF']=function(){
   h+=chartCard(fpMonth);
   if(plat==='fp'){
     h+='<div class="card"><h3 style="color:'+P.color+'">Foodpanda ikut minggu</h3><div class="minggu">'+(Object.keys(t.weeks).sort().filter(function(w){return t.weeks[w].fp>0}).map(function(w){var v=t.weeks[w];
-      return '<div class="mg"><div class="wtop"><b>'+nice(w)+' – '+nice(addDays(w,6))+'</b><b>'+rm(v.fp)+'</b></div>'+
-        '<div class="mbawah"><span class="sub">Gaji '+nice(payDay(w))+' · potongan '+rm(v.d)+'</span>'+weekSelect(w)+'</div></div>'}).join('')||'<div class="sub">Tiada rekod.</div>')+'</div></div>';
+      var m=mingguFP(w), br=function(l,x){return '<div class="br"><span>'+l+'</span><b>'+x+'</b></div>'};
+      var butir=br('Pendapatan',rm(m.fee))+br('Insentif (quest)',rm(m.quest))+br('Tip',rm(m.tip))+
+        (m.net+m.d-m.fee-m.quest-m.tip>0.005?br('Tanpa pecahan',rm(m.net+m.d-m.fee-m.quest-m.tip)):'')+
+        br('Jumlah sebelum potongan',rm(m.net+m.d))+br('Potongan 1.25%',rm(m.d))+br('Bersih',rm(m.net))+br('Jam bekerja',jm(m.h))+br('Hari bekerja',m.hari+' hari');
+      return '<div class="mg">'+fold('mg-'+w,'<b>'+nice(w)+' – '+nice(addDays(w,6))+'</b>','<b>'+rm(m.net)+'</b>',butir)+
+        '<div class="mbawah"><span class="sub">Gaji '+nice(payDay(w))+'</span>'+weekSelect(w)+'</div></div>'}).join('')||'<div class="sub">Tiada rekod.</div>')+'</div></div>';
   }
   var days=t.keys.filter(function(k){return hasPlat(D.fp[k],plat)}).reverse();
   // Satu baris padat setiap hari; 5 terkini nampak, yang lain dilipat. Padam dibuat melalui "ubah".
