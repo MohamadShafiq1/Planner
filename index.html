@@ -129,6 +129,8 @@ fieldset.time{border:0;margin:0;padding:0;min-width:0;display:grid;grid-template
 .terkunci>*:not(#kunciSkrin){visibility:hidden}#kunciSkrin{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}#kunciKod{width:200px;font-size:28px;letter-spacing:10px;text-align:center}
 .versi{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px}.versi button{flex:none}
 input.kod{-webkit-text-security:disc}
+.minggu{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:0 20px}.mg{padding:7px 0;border-top:1px solid var(--line);min-width:0}
+.mbawah{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px}.mbawah select{width:auto;max-width:100%;font-size:12px;padding:3px 6px;min-height:0;margin:0}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -461,6 +463,7 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['2.8','30 Dis 2026',['Foodpanda ikut minggu dipadatkan']],
   ['2.7','30 Dis 2026',['Kotak passcode tak lagi tunjuk cadangan kata laluan']],
   ['2.6','30 Dis 2026',['Butang Muat semula dan tarikh kemas kini terakhir']],
   ['2.5','30 Dis 2026',['Kunci passcode 6 digit']],
@@ -653,10 +656,9 @@ PAGES['FP SF']=function(){
   h+='<div class="grid">'+stat('Jumlah pendapatan',rm(t.total),'sasaran '+rm(D.settings.fpTarget))+stat('Foodpanda (bersih)',rm(t.fp),'potongan '+rm(t.ded))+stat('ShopeeFood',rm(t.sf),'tunai '+rm(t.cash))+stat('Dah diterima',rm(t.received))+stat('Belum masuk',rm(t.fpPend+t.sfPend))+stat('Jam bekerja',jm(t.h),t.days+' hari')+stat('Baki ke sasaran',rm(Math.max(0,D.settings.fpTarget-t.total)))+'</div>';
   h+=chartCard(fpMonth);
   if(plat==='fp'){
-    h+='<div class="card"><h3 style="color:'+P.color+'">Foodpanda ikut minggu</h3>'+(Object.keys(t.weeks).sort().filter(function(w){return t.weeks[w].fp>0}).map(function(w){var v=t.weeks[w];
-      return '<div class="week"><div class="wtop"><b>'+nice(w)+' – '+nice(addDays(w,6))+'</b><b>'+rm(v.fp)+'</b></div>'+
-        '<div class="sub">Potongan '+rm(v.d)+'</div>'+
-        '<label class="sub">Gaji dijangka '+nice(payDay(w))+weekSelect(w)+'</label></div>'}).join('')||'<div class="sub">Tiada rekod.</div>')+'</div>';
+    h+='<div class="card"><h3 style="color:'+P.color+'">Foodpanda ikut minggu</h3><div class="minggu">'+(Object.keys(t.weeks).sort().filter(function(w){return t.weeks[w].fp>0}).map(function(w){var v=t.weeks[w];
+      return '<div class="mg"><div class="wtop"><b>'+nice(w)+' – '+nice(addDays(w,6))+'</b><b>'+rm(v.fp)+'</b></div>'+
+        '<div class="mbawah"><span class="sub">Gaji '+nice(payDay(w))+' · potongan '+rm(v.d)+'</span>'+weekSelect(w)+'</div></div>'}).join('')||'<div class="sub">Tiada rekod.</div>')+'</div></div>';
   }
   var days=t.keys.filter(function(k){return hasPlat(D.fp[k],plat)}).reverse();
   h+='<div class="card"><h3 style="color:'+P.color+'">'+(plat==='sf'?'ShopeeFood harian':'Hari · Foodpanda')+'</h3>'+(days.map(function(k){var x=D.fp[k], info='', status='';
