@@ -138,6 +138,13 @@ input.kod{-webkit-text-security:disc}
 .br{display:flex;justify-content:space-between;gap:12px;padding:2px 0 2px 16px;font-size:13px}.hari .actions{margin:6px 0 8px;padding-left:16px}.ok{color:#1a9e5f}
 .mg .fold summary{padding:2px 0 4px;font-weight:400}.mg summary>span:last-child{white-space:nowrap}
 .row .grow select.pilih{display:block;width:auto;max-width:100%;margin-top:5px;font-size:13px;padding:4px 8px}
+.tg{display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:12px;font-size:14px;font-weight:600}
+.tg span:first-child,.tg button[aria-checked=true]+span{color:var(--ink)}.tg span:last-child,.tg:has([aria-checked=true]) span:first-child{color:var(--mute)}.tg:has([aria-checked=true]) span:last-child{color:var(--ink)}
+.tg button{width:56px;height:30px;flex:none;padding:3px;border:0;border-radius:999px;background:var(--acc)}.tg button i{display:block;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .18s}.tg button[aria-checked=true] i{transform:translateX(26px)}
+.tg3{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:4px;margin-bottom:12px;border-radius:999px;background:var(--line)}
+.tg3>i{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:999px;background:var(--acc);transform:translateX(calc(var(--i)*100%));transition:transform .18s}
+.tg3 button{position:relative;border:0;background:none;color:var(--ink);padding:9px 4px;font-weight:600;font-size:14px}.tg3 button[aria-pressed=true]{color:#fff}
+[data-theme=dark] .tg3 button[aria-pressed=true]{color:#10142a}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -476,6 +483,7 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['3.5','30 Dis 2026',['Bajet boleh disusun ikut cara bayar atau tarikh','Butang susunan Bil dan Bajet jadi suis']],
   ['3.4','30 Dis 2026',['Bil boleh disusun ikut kategori, cara bayar atau tarikh']],
   ['3.3','30 Dis 2026',['Butiran mingguan Foodpanda']],
   ['3.2','30 Dis 2026',['Butiran harian P-Hailing dibuka dengan tekan']],
@@ -566,8 +574,12 @@ function setFirst(i,v){D.payfirst[i]=v;changed()}
 PAGES.Budget=function(){
   var f=figures(), old=carried();
   var h='<div class="grid">'+stat('Jumlah',rm(f.paid+f.left))+stat('Dibayar',rm(f.paid))+stat('Belum bayar',rm(f.left))+'</div>';
-  var soon=addDays(today(),7);
-  GROUPS.forEach(function(k){
+  var soon=addDays(today(),7), ikutTarikh=read('planner.susunBajet')==='tarikh';
+  h+='<div class="tg"><span>Cara bayar</span><button role="switch" aria-checked="'+ikutTarikh+'" aria-label="Susun ikut tarikh" onclick="setSusunBajet(this)"><i></i></button><span>Tarikh</span></div>';
+  if(ikutTarikh){
+    var belum=f.list.filter(function(x){return !x.paid}), dah=f.list.filter(function(x){return x.paid});
+    h+='<div class="card sgroup">'+(belum.map(billRow).join('')||'<div class="sub" style="padding:10px 0">Tiada bil belum bayar.</div>')+(dah.length?fold('b-dah','Dah bayar',dah.length+' · '+rm(tot(dah)),dah.map(billRow).join('')):'')+'</div>';
+  }else GROUPS.forEach(function(k){
     var a=f.list.filter(function(x){return groupOf(x.pay)===k}), un=a.filter(function(x){return !x.paid}), done=a.filter(function(x){return x.paid}), id='b-'+k;
     // Terbuka sendiri kalau ada bil tertunggak atau perlu bayar dalam 7 hari.
     if(OPEN[id]===undefined&&un.some(function(x){return x.due&&x.due<=soon}))OPEN[id]=true;
@@ -594,7 +606,8 @@ function totalBillStat(){
 PAGES.Items=function(){
   var h='<div class="grid">'+billStat()+totalBillStat()+'</div>'+addFold('Bill','+ Tambah bil');
   var bils=D.items.filter(function(i){return !i.n&&i.on&&!(i.end&&i.end<today().slice(0,7))}), susun=susunBil();
-  h+='<div class="seg3" role="group" aria-label="Susun bil" style="margin-bottom:12px;background:var(--line)">'+[['kat','Kategori'],['bayar','Cara bayar'],['tarikh','Tarikh']].map(function(o){return '<button aria-pressed="'+(susun===o[0])+'" onclick="setSusun(\''+o[0]+'\')">'+o[1]+'</button>'}).join('')+'</div>';
+  var pil=['kat','bayar','tarikh'];
+  h+='<div class="tg3" role="group" aria-label="Susun bil" style="--i:'+pil.indexOf(susun)+'"><i></i>'+['Kategori','Cara bayar','Tarikh'].map(function(t,n){return '<button aria-pressed="'+(susun===pil[n])+'" onclick="luncur(this,'+n+');setSusun(\''+pil[n]+'\')">'+t+'</button>'}).join('')+'</div>';
   if(susun==='tarikh'){
     bils.map(function(i){return {i:i,due:dueBil(i)}}).sort(function(a,b){return (a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:0}).forEach(function(x,n){
       if(!n)h+='<div class="card sgroup">';
@@ -620,7 +633,12 @@ function katOf(i){
 }
 function setKat(id,v){D.settings['cat.'+id]=+v;changed()}
 function susunBil(){var s=read('planner.susun');return s==='bayar'||s==='tarikh'?s:'kat'}
-function setSusun(v){store('planner.susun',v);render()}
+function setSusun(v){store('planner.susun',v);setTimeout(render,180)}
+function luncur(el,n){el.parentNode.style.setProperty('--i',n)}
+function setSusunBajet(el){
+  var v=el.getAttribute('aria-checked')!=='true';
+  el.setAttribute('aria-checked',v); store('planner.susunBajet',v?'tarikh':'bayar'); setTimeout(render,180);
+}
 // Tarikh bil belum dibayar yang pertama, bermula bulan ni.
 function dueBil(it){
   var m=mi(today().slice(0,7));
