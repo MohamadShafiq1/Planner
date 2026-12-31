@@ -170,7 +170,11 @@ input.kod{-webkit-text-security:disc}
 .row.st-lama{margin:4px 0;padding:9px 10px;border:0;border-left:4px solid #9aa0b4;border-radius:10px;background:var(--line)}
 .row button.l{white-space:nowrap}
 button.l.garislama{display:block;width:100%;text-align:left;margin:0 0 12px;padding:12px 16px;border-radius:14px;background:var(--line);color:var(--mute)}.lpay .pill.late+button.l{margin-left:auto}
-.tumpuk{display:inline-flex;flex-direction:column;align-items:center;gap:4px;vertical-align:middle}.tumpuk #status{margin:0}.net{color:#1a9e5f}.net svg{display:block;width:18px;height:18px}.net.off{color:#d63b2f}
+/* dua baris teks sync/backup = 30px: dot selari baris atas, ikon selari baris bawah */
+#lastBackup{vertical-align:middle;height:30px;line-height:15px!important}
+.tumpuk{display:inline-flex;flex-direction:column;align-items:center;height:30px;vertical-align:middle}
+.tumpuk>span{height:15px;display:flex;align-items:center;justify-content:center}.tumpuk #status{width:auto}
+.tumpuk #status.ok,.tumpuk #status.busy,.tumpuk #status.no{width:11px;height:11px;margin:2px 0;border-radius:50%}.tumpuk #status{margin:0}.net{color:#1a9e5f}.net svg{display:block;width:15px;height:15px}.net.off{color:#d63b2f}
 .duakad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}.duakad .card{margin:0;padding:12px}.duakad .big{font-size:19px}.duakad .br{padding:2px 0;gap:6px;flex-wrap:wrap}.duakad b.ok{color:#1a9e5f}
 </style>
 <script>
@@ -532,6 +536,8 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['5.4','31 Dis 2026',['Dot sync dan ikon rangkaian setinggi teks sync dan backup']],
+  ['5.3','31 Dis 2026',['Backup, dot sync dan ikon rangkaian sebaris']],
   ['5.2','31 Dis 2026',['Ikon Online bila jenis sambungan tak diketahui']],
   ['5.1','31 Dis 2026',['Ikon rangkaian: Wifi dan data mudah alih sahaja']],
   ['5.0','31 Dis 2026',['Ikon rangkaian di bawah dot sync','Ikon LAN bila dapat dikesan']],
