@@ -170,7 +170,7 @@ input.kod{-webkit-text-security:disc}
 .row.st-lama{margin:4px 0;padding:9px 10px;border:0;border-left:4px solid #9aa0b4;border-radius:10px;background:var(--line)}
 .row button.l{white-space:nowrap}
 button.l.garislama{display:block;width:100%;text-align:left;margin:0 0 12px;padding:12px 16px;border-radius:14px;background:var(--line);color:var(--mute)}.lpay .pill.late+button.l{margin-left:auto}
-.net{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 8px;margin-right:8px;display:inline-block;vertical-align:middle}.net.off{color:#d63b2f;border-color:#d63b2f}
+.net{display:inline-block;vertical-align:middle;margin-right:8px;color:#1a9e5f}.net svg{display:block;width:18px;height:18px}.net.off{color:#d63b2f}
 .duakad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}.duakad .card{margin:0;padding:12px}.duakad .big{font-size:19px}.duakad .br{padding:2px 0;gap:6px;flex-wrap:wrap}.duakad b.ok{color:#1a9e5f}
 </style>
 <script>
@@ -532,6 +532,7 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['4.9','31 Dis 2026',['Status rangkaian jadi ikon hijau atau merah']],
   ['4.8','31 Dis 2026',['Jumlah bil dan pinjaman di Bajet','Bilangan pinjaman, progress bar di Bil','Status rangkaian di atas']],
   ['4.7','31 Dis 2026',['Jumlah kekal bila tanda bayaran lama: Belum bayar turun, Sudah dibayar naik']],
   ['4.6','31 Dis 2026',['Tunggakan lama ditukar nama kepada Ditangguhkan','Di Utama, amaun Ditangguhkan diasingkan daripada Tunggakan dibawa']],
@@ -1482,12 +1483,21 @@ semakVersi();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 
 /* ---------- status rangkaian ---------- */
-// Jenis sambungan hanya diberi oleh sesetengah pelayar (cth. Chrome Android).
+// Jenis sambungan hanya diberi oleh sesetengah pelayar. Pelayar tak boleh beza 4G dengan 5G.
+var JENIS_AKHIR='lain';
+var IKON_NET={
+  wifi:'<path d="M2 8.5a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16.5a5 5 0 0 1 6 0"/><circle cx="12" cy="20" r="1"/>',
+  data:'<path d="M4 20v-4M9.5 20v-8M15 20V8M20.5 20V4"/>',
+  lain:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'
+};
+var NAMA_NET={wifi:'Wifi',data:'Data mudah alih',lain:'Internet'};
 function showNet(){
   var el=document.getElementById('net'); if(!el)return;
-  var c=navigator.connection, t=c&&c.type;
-  var teks=navigator.onLine===false||t==='none'?'Offline':t==='wifi'?'Wifi':t==='cellular'?'Cellular':t==='ethernet'?'LAN':'Online';
-  el.textContent=teks; el.className='net'+(teks==='Offline'?' off':'');
+  var c=navigator.connection, t=c&&c.type, off=navigator.onLine===false||t==='none';
+  if(!off)JENIS_AKHIR=t==='wifi'?'wifi':t==='cellular'?'data':'lain';
+  var label=NAMA_NET[JENIS_AKHIR]+(off?': tak bersambung':': bersambung');
+  el.className='net'+(off?' off':''); el.title=label; el.setAttribute('role','img'); el.setAttribute('aria-label',label);
+  el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">'+IKON_NET[JENIS_AKHIR]+(off?'<path d="M3 3l18 18"/>':'')+'</svg>';
 }
 window.addEventListener('online',showNet); window.addEventListener('offline',showNet);
 if(navigator.connection&&navigator.connection.addEventListener)navigator.connection.addEventListener('change',showNet);
