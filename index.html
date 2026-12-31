@@ -536,6 +536,7 @@ function jadualBulanan(y){
 }
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 var LOG=[
+  ['5.5','31 Dis 2026',['Kod dikemaskan: bahagian lama yang tak digunakan dibuang']],
   ['5.4','31 Dis 2026',['Dot sync dan ikon rangkaian setinggi teks sync dan backup']],
   ['5.3','31 Dis 2026',['Backup, dot sync dan ikon rangkaian sebaris']],
   ['5.2','31 Dis 2026',['Ikon Online bila jenis sambungan tak diketahui']],
@@ -627,21 +628,6 @@ function figures(){
 
 /* ---------- pages ---------- */
 var PAGES={};
-PAGES.Dashboard=function(){
-  var f=figures(), p=period(), next=payNext();
-  var h='<div class="card">'+scenarioSelect()+'</div><div class="grid">'+
-    stat('Gaji Bersih + P-Hailing',rm(f.income),'gaji '+rm(takeHome())+' + P-Hailing masuk '+rm(f.panda))+stat('Paid so far',rm(f.paid))+
-    stat('Belum bayar',rm(f.left),f.un.length+' item')+stat('Baki tunai selepas semua',rm(f.cash),'',f.cash<0?'neg':'')+stat('Overdue (carried)',rm(f.over),'',f.over>0?'neg':'')+'</div>';
-  var sal=tot(f.list.filter(function(x){return x.pay==='Salary'&&x.due>=p.from}));
-  if(sal>takeHome())h+='<div class="card neg">Bil kitaran gaji ini '+rm(sal)+' lebih daripada gaji '+rm(takeHome())+' (lebih '+rm(sal-takeHome())+').</div>';
-  var total=f.paid+f.left;
-  h+='<div class="card"><h3>Paid vs left</h3><div class="meter"><i style="width:'+(total?Math.round(100*f.paid/total):0)+'%"></i></div><div class="sub">'+(total?Math.round(100*f.paid/total):0)+'% paid</div>';
-  ['Salary','FP SF','Others'].forEach(function(k){h+='<div class="row"><div class="grow">'+k+' (belum bayar)</div><div class="right">'+rm(tot(f.un.filter(function(x){return x.pay===k})))+'</div></div>'});
-  h+='</div><div class="card"><h3>Perlu bayar</h3>'+(next.slice(0,10).map(billRow).join('')||'<div class="sub">Tiada.</div>')+(next.length>10?'<div class="sub">… dan '+(next.length-10)+' lagi (lihat Bajet)</div>':'')+'</div>';
-  var names=D.items.concat(D.oneoffs).map(function(x){return x.name}).filter(function(n,i,a){return a.indexOf(n)===i}).sort();
-  h+='<div class="card"><h3>Bayar dulu</h3><div class="form">'+D.payfirst.map(function(cur,i){return '<label>'+(i+1)+'<select onchange="setFirst('+i+',this.value)"><option value="">-</option>'+names.map(function(n){return '<option'+(n===cur?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label>'}).join('')+'</div></div>';
-  return h;
-};
 function setFirst(i,v){D.payfirst[i]=v;changed()}
 PAGES.Budget=function(){
   var f=figures(), old=carried().filter(function(x){return !lama(x)});
@@ -679,9 +665,6 @@ function addForm(def){
     '<label>Nama<input id="a_name"></label><label>Amaun<input id="a_amt" type="number" step="0.01" inputmode="decimal"></label><label>Tarikh akhir pertama<input id="a_due" type="date" value="'+today()+'"></label>'+
     '<label>Bayar dari<select id="a_pay"><option value="FP SF">P-Hailing</option><option value="Salary">Gaji</option><option value="Others">Lain-lain</option></select></label><label>Bilangan bayaran (pinjaman/BNPL)<input id="a_n" type="number" inputmode="numeric"></label><button class="b" onclick="addItem()">Tambah</button></div></div>';
 }
-function activeBills(){return D.items.filter(function(i){return !i.n&&i.on&&!(i.end&&i.end<today().slice(0,7))})}
-function runningLoans(){return D.items.filter(function(i){return i.n&&loanInfo(i).left>0})}
-function loanStat(){return stat('Bilangan pinjaman',runningLoans().length,'termasuk BNPL, belum habis')}
 // Bayaran setiap bil/pinjaman dalam kitaran yang dipilih di atas: sama macam tab Bajet.
 function dalamKitaran(){
   var p=period(), m={};
@@ -720,9 +703,6 @@ function barisBayar(a){
     return '<div class="lpay"><span class="pill '+keadaan(b)+'">'+(sudah?'✓ '+nice(b.due)+' dah bayar':(lewat?'Lewat · ':'Perlu bayar ')+nice(b.due))+(lewat?' · '+rm(b.amt):'')+'</span>'+(lewat?'<button class="l" onclick="pindah('+i+',1)">Tangguhkan</button>':'')+
       '<button class="'+(sudah?'l':'b')+'" onclick="tick('+i+','+!sudah+')">'+(sudah?'Batal':'Tanda dah bayar')+'</button></div>';
   }).join('')||'<div class="lpay"><span class="sub">Tiada bayaran kitaran ni</span></div>';
-}
-function notaBayaran(x){
-  return x.paid?'<span class="ok">✓ '+nice(x.due)+'</span>':x.due<today()?'<span class="neg">Lewat · '+nice(x.due)+'</span>':'Perlu bayar '+nice(x.due);
 }
 PAGES.Items=function(){
   var K=dalamKitaran(), T=tertunggak(), bulan=niceM(D.settings.month);
@@ -998,11 +978,6 @@ function dueLists(){
   // Baris 'Overdue' dikira sekali sebagai tertunggak sahaja.
   var soon=rows.filter(function(x){return x.due>=now&&x.pay!=='Overdue'}).sort(byDue);
   return {late:late,soon:soon};
-}
-function daysText(due){
-  if(!due)return 'dibawa ke depan';
-  var n=Math.round((date(due)-date(today()))/864e5);
-  return n<-1?'lewat '+(-n)+' hari':n===-1?'lewat sehari':n===0?'hari ini':n===1?'esok':n+' hari lagi';
 }
 function dueWarning(){
   var d=dueLists(); var L=senaraiLama(), garis=L.length&&tab!=='Budget'?'<button class="l garislama" onclick="OPEN[\'b-lama\']=true;go(\'Budget\')">Ditangguhkan: '+rm(tot(L))+' ('+L.length+') ›</button>':'';
