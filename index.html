@@ -201,6 +201,8 @@ header .sg .sub{justify-self:end;margin:0;padding:0;font-size:11px;line-height:1
 header .sg #status{margin:0}header .sg .net{display:flex;margin:0}header .sg .net svg{width:1.3em;height:1.3em;font-size:11px}
 .vbtn{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
 header .sg #status,header .sg .net{position:relative;top:-1px}
+.mata{border:0;background:none;color:var(--mute);padding:6px;flex:none}.mata svg{display:block;width:22px;height:22px}
+body.sorok main input[type=number]:not(:focus),body.sorok main td{filter:blur(6px)}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -218,7 +220,7 @@ if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventL
 </script>
 </head>
 <body>
-<header><div class="bar"><span class="brand"><img class="logo" src="icon-192.png?v=3" alt="">Urus Wang</span><span><span class="sg"><span id="syncT" class="sub"></span><span id="status"></span><span id="bakT" class="sub"></span><span id="net" class="net" role="status"></span></span> <button id="login" class="b" style="padding:5px 10px" onclick="login()">Log masuk</button></span></div><div id="jam" class="jam"></div></header>
+<header><div class="bar"><span class="brand"><img class="logo" src="icon-192.png?v=3" alt="">Urus Wang</span><span><button id="mata" class="mata" onclick="tukarSorok()"></button><span class="sg"><span id="syncT" class="sub"></span><span id="status"></span><span id="bakT" class="sub"></span><span id="net" class="net" role="status"></span></span> <button id="login" class="b" style="padding:5px 10px" onclick="login()">Log masuk</button></span></div><div id="jam" class="jam"></div></header>
 <nav id="nav"></nav>
 <div id="msg" class="sub neg" role="status"></div>
 <main id="main"></main>
@@ -231,7 +233,19 @@ var TABS=['Dashboard','Budget','Items','Loan List','FP SF','Income','Goals','Set
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
 function r2(n){return Math.round((n+1e-9)*100)/100}
-function rm(n){return (n<0?'-':'')+'RM '+Math.abs(r2(n)).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2})}
+// Sorok amaun: semua paparan RM lalu rm(); kotak input dan jadual dikaburkan oleh CSS.
+var SOROK=false; try{SOROK=localStorage.getItem('planner.sorok')==='1'}catch(e){}
+function showSorok(){
+  var b=document.getElementById('mata'); if(!b)return;
+  document.body.classList.toggle('sorok',SOROK);
+  b.setAttribute('aria-pressed',SOROK); b.setAttribute('aria-label',SOROK?'Tunjuk amaun':'Sorok amaun');
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(SOROK?'<path d="M3 3l18 18"/>':'')+'</svg>';
+}
+function tukarSorok(){
+  SOROK=!SOROK; try{localStorage.setItem('planner.sorok',SOROK?'1':'0')}catch(e){}
+  showSorok(); if(D)render();
+}
+function rm(n){if(SOROK)return 'RM ••••';return (n<0?'-':'')+'RM '+Math.abs(r2(n)).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function num(v){var n=parseFloat(v);return isFinite(n)?n:0}
 function pad(n){return (n<10?'0':'')+n}
 function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
@@ -573,6 +587,7 @@ function jadualBulanan(y){
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 // Nombor versi BESAR.CIRI.KECIL: reka semula/perubahan besar . ciri baru . pembetulan kecil.
 var LOG=[
+  ['1.26.0','1 Jan 2027',['Butang mata untuk sorok amaun']],
   ['1.25.0','1 Jan 2027',['Butang Semak versi terbaru','Ikon sync dan rangkaian dinaikkan sikit']],
   ['1.24.3','31 Dis 2026',['Ikon sync dan rangkaian sebaris dengan teks di phone']],
   ['1.24.2','31 Dis 2026',['Animasi pada dot sync dan ikon rangkaian']],
@@ -1558,6 +1573,7 @@ ujiNet();
 window.addEventListener('online',showNet); window.addEventListener('offline',showNet);
 if(navigator.connection&&navigator.connection.addEventListener)navigator.connection.addEventListener('change',showNet);
 showNet();
+showSorok();
 </script>
 </body>
 </html>
