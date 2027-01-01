@@ -199,6 +199,8 @@ header .net.off svg{animation:kelip 1.6s ease-in-out infinite}
 header .sg{display:grid;grid-template-columns:auto 18px;column-gap:8px;row-gap:1px;align-items:center;justify-items:center}
 header .sg .sub{justify-self:end;margin:0;padding:0;font-size:11px;line-height:1.35;white-space:nowrap}
 header .sg #status{margin:0}header .sg .net{display:flex;margin:0}header .sg .net svg{width:1.3em;height:1.3em;font-size:11px}
+.vbtn{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+header .sg #status,header .sg .net{position:relative;top:-1px}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -571,6 +573,7 @@ function jadualBulanan(y){
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 // Nombor versi BESAR.CIRI.KECIL: reka semula/perubahan besar . ciri baru . pembetulan kecil.
 var LOG=[
+  ['1.25.0','1 Jan 2027',['Butang Semak versi terbaru','Ikon sync dan rangkaian dinaikkan sikit']],
   ['1.24.3','31 Dis 2026',['Ikon sync dan rangkaian sebaris dengan teks di phone']],
   ['1.24.2','31 Dis 2026',['Animasi pada dot sync dan ikon rangkaian']],
   ['1.24.1','31 Dis 2026',['Ikon rangkaian jadi merah bila tiada internet','Mesej ralat sambungan tak lagi keluar di bawah']],
@@ -1500,9 +1503,20 @@ function muatSemula(){
     return Promise.all([a,b]).catch(function(){}).then(function(){location.reload()});
   }).catch(function(){alert('Tiada sambungan. Cuba lagi bila ada internet.')});
 }
+// Semakan bila butang ditekan: beritahu hasilnya.
+var HASIL_SEMAK='';
+function semakSekarang(){
+  HASIL_SEMAK='Sedang semak…'; render();
+  ambilPelayan().then(function(t){
+    var m=t.match(/var LOG=\[\s*\['([\d.]+)'/);
+    VERSI_BARU=m&&m[1]!==LOG[0][0]?m[1]:null;
+    HASIL_SEMAK=!m?'Tak dapat baca versi.':VERSI_BARU?'':'✓ Ini versi terbaru';
+    render();
+  }).catch(function(){HASIL_SEMAK='Tiada sambungan. Cuba lagi.';render()});
+}
 function versiKad(){
   var bila=DIUBAH?new Date(DIUBAH).toLocaleString('ms-MY',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):LOG[0][1];
-  return '<div class="card versi"><div><b>Versi '+LOG[0][0]+'</b><div class="sub">Kemas kini terakhir: '+bila+'</div>'+(VERSI_BARU?'<div class="neg">Versi '+VERSI_BARU+' dah ada</div>':'')+'</div><button class="b" onclick="muatSemula()">Muat semula</button></div>';
+  return '<div class="card versi"><div><b>Versi '+LOG[0][0]+'</b><div class="sub">Kemas kini terakhir: '+bila+'</div>'+(VERSI_BARU?'<div class="neg">Versi '+VERSI_BARU+' dah ada</div>':'')+(HASIL_SEMAK?'<div class="sub" role="status">'+HASIL_SEMAK+'</div>':'')+'</div><div class="vbtn"><button class="b" onclick="muatSemula()">Muat semula</button><button class="l" onclick="semakSekarang()">Semak versi terbaru</button></div></div>';
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden)semakVersi()});
 semakVersi();
@@ -1512,7 +1526,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 // Jenis sambungan hanya diberi oleh sesetengah pelayar. Pelayar tak boleh beza 4G dengan 5G.
 var JENIS_AKHIR='';
 var IKON_NET={
-  wifi:'<path d="M2 8.5a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16.5a5 5 0 0 1 6 0"/><circle cx="12" cy="20" r="1"/>',
+  wifi:'<path transform="translate(0 -1)" d="M2 8.5a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16.5a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/>',
   data:'<path d="M4 20v-4M9.5 20v-8M15 20V8M20.5 20V4"/>',
   online:'<path d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4"/>'
 };
