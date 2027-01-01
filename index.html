@@ -593,6 +593,8 @@ function jadualBulanan(y){
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 // Nombor versi BESAR.CIRI.KECIL: reka semula/perubahan besar . ciri baru . pembetulan kecil.
 var LOG=[
+  ['1.28.1','1 Jan 2027',['Ikon wifi baru']],
+  ['1.28.0','1 Jan 2027',['Leret kiri atau kanan untuk tukar halaman']],
   ['1.27.0','1 Jan 2027',['Ikon akaun di sebelah dot sync untuk log masuk dan log keluar','Butang mata dipindah ke sebelah drop down Gaji']],
   ['1.26.1','1 Jan 2027',['Susun semula bahagian atas: butang mata, Log masuk dan nombor versi']],
   ['1.26.0','1 Jan 2027',['Butang mata untuk sorok amaun']],
@@ -1141,6 +1143,26 @@ function render(){
   if(D){$('main').innerHTML=(VERSI_BARU||tab==='Setting'?versiKad():'')+(tab!=='FP SF'?picker():'')+(tab==='Dashboard'||tab==='Income'||tab==='Setting'?peribadiCard():'')+(tab==='Dashboard'||tab==='Budget'?dueWarning():'')+PAGES[tab]()+(tab==='Setting'?logCard():'');return}
   $('main').innerHTML=token()?importCard():'<div class="card"><h3>Urus Wang</h3><div class="sub">Log masuk dengan akaun Google awak. Data disimpan dalam Drive awak sendiri.</div><p><button class="b" onclick="login()">Log masuk Google</button></p></div>';
 }
+// Leret kiri/kanan untuk tukar halaman, ikut susunan menu bawah.
+function halamanSebelah(n){
+  var a=TABS.filter(function(t){return MORE.indexOf(t)<0}).concat('Lagi');
+  var i=a.indexOf(MORE.indexOf(tab)>=0?'Lagi':tab); return a[i+n];
+}
+var LERET=null;
+document.addEventListener('touchstart',function(e){
+  var t=e.target, ok=e.touches.length===1&&t.closest&&(t.closest('main')||t.closest('nav'))&&!t.closest('input,select,textarea,.jadual,.chart');
+  LERET=ok?{x:e.touches[0].clientX,y:e.touches[0].clientY,masa:Date.now()}:null;
+},{passive:true});
+document.addEventListener('touchend',function(e){
+  if(!LERET||!D)return;
+  var dx=e.changedTouches[0].clientX-LERET.x, dy=e.changedTouches[0].clientY-LERET.y, lama=Date.now()-LERET.masa; LERET=null;
+  if(Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(dy)||lama>600)return;
+  var baru=halamanSebelah(dx<0?1:-1); if(!baru)return;
+  go(baru);
+  var m=document.querySelector('main');
+  if(m&&m.animate&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    m.animate([{transform:'translateX('+(dx<0?30:-30)+'px)',opacity:.3},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'});
+});
 function go(t){tab=t;EDIT=null;render();scrollTo(0,0)}
 // Dot sync: hijau = dah sync, kuning = sedang sync, merah = tak sync.
 function status(t){
@@ -1557,7 +1579,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 // Jenis sambungan hanya diberi oleh sesetengah pelayar. Pelayar tak boleh beza 4G dengan 5G.
 var JENIS_AKHIR='';
 var IKON_NET={
-  wifi:'<path transform="translate(0 -1)" d="M2 8.5a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16.5a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/>',
+  wifi:'<path fill="currentColor" stroke="none" d="M12 20 2 8.5C8 3.5 16 3.5 22 8.5z"/>',
   data:'<path d="M4 20v-4M9.5 20v-8M15 20V8M20.5 20V4"/>',
   online:'<path d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4"/>'
 };
