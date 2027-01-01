@@ -195,6 +195,10 @@ header #status.no{animation:kelip 1.6s ease-in-out infinite}
 header .net svg{animation:pop .45s ease-out}
 header .net.off svg{animation:kelip 1.6s ease-in-out infinite}
 }
+/* grid: teks dan ikon berkongsi baris, jadi sentiasa sama tinggi walaupun saiz huruf phone berbeza */
+header .sg{display:grid;grid-template-columns:auto 18px;column-gap:8px;row-gap:1px;align-items:center;justify-items:center}
+header .sg .sub{justify-self:end;margin:0;padding:0;font-size:11px;line-height:1.35;white-space:nowrap}
+header .sg #status{margin:0}header .sg .net{display:flex;margin:0}header .sg .net svg{width:1.3em;height:1.3em;font-size:11px}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -212,7 +216,7 @@ if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventL
 </script>
 </head>
 <body>
-<header><div class="bar"><span class="brand"><img class="logo" src="icon-192.png?v=3" alt="">Urus Wang</span><span><span id="lastBackup" class="sub" style="display:inline-block;vertical-align:middle;text-align:right;margin-right:8px;font-size:11px;line-height:1.35;white-space:pre"></span><span class="tumpuk"><span id="status"></span><span id="net" class="net" role="status"></span></span> <button id="login" class="b" style="padding:5px 10px" onclick="login()">Log masuk</button></span></div><div id="jam" class="jam"></div></header>
+<header><div class="bar"><span class="brand"><img class="logo" src="icon-192.png?v=3" alt="">Urus Wang</span><span><span class="sg"><span id="syncT" class="sub"></span><span id="status"></span><span id="bakT" class="sub"></span><span id="net" class="net" role="status"></span></span> <button id="login" class="b" style="padding:5px 10px" onclick="login()">Log masuk</button></span></div><div id="jam" class="jam"></div></header>
 <nav id="nav"></nav>
 <div id="msg" class="sub neg" role="status"></div>
 <main id="main"></main>
@@ -567,6 +571,7 @@ function jadualBulanan(y){
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 // Nombor versi BESAR.CIRI.KECIL: reka semula/perubahan besar . ciri baru . pembetulan kecil.
 var LOG=[
+  ['1.24.3','31 Dis 2026',['Ikon sync dan rangkaian sebaris dengan teks di phone']],
   ['1.24.2','31 Dis 2026',['Animasi pada dot sync dan ikon rangkaian']],
   ['1.24.1','31 Dis 2026',['Ikon rangkaian jadi merah bila tiada internet','Mesej ralat sambungan tak lagi keluar di bawah']],
   ['1.24.0','31 Dis 2026',['Butang ★ Penting pada kad bil dan pinjaman, menggantikan kad Bayar dulu']],
@@ -1312,7 +1317,7 @@ function backup(force){
 var backupChecked=false;
 function showBackup(){
   var masa=function(t){return t?new Date(t).toLocaleString('ms-MY',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'belum ada'};
-  $('lastBackup').textContent='Sync: '+masa(read('planner.syncAt'))+'\nBackup: '+masa(read('planner.backupAt'));
+  $('syncT').textContent='Sync: '+masa(read('planner.syncAt'));$('bakT').textContent='Backup: '+masa(read('planner.backupAt'));
 }
 function checkBackup(){
   return find(FOLDER_NAME,FOLDER_TYPE).then(function(f){
