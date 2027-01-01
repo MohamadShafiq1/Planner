@@ -184,6 +184,17 @@ header .tumpuk>span{flex:none;margin:0;padding:0}
 header .tumpuk #status.ok,header .tumpuk #status.busy,header .tumpuk #status.no{height:11px;margin:2px 0}
 header .tumpuk .net{height:15px}
 .bintang{border:0;background:none;color:var(--mute);font-size:22px;line-height:1;padding:2px 4px;vertical-align:middle}.bintang[aria-pressed=true]{color:#f0a020}
+/* animasi status: sedang sync berdenyut, siap "pop", offline berkelip perlahan */
+@media (prefers-reduced-motion:no-preference){
+@keyframes denyut{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.6);opacity:.45}}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes kelip{0%,100%{opacity:1}50%{opacity:.35}}
+header #status.busy{animation:denyut .9s ease-in-out infinite}
+header #status.ok{animation:pop .45s ease-out}
+header #status.no{animation:kelip 1.6s ease-in-out infinite}
+header .net svg{animation:pop .45s ease-out}
+header .net.off svg{animation:kelip 1.6s ease-in-out infinite}
+}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -556,6 +567,8 @@ function jadualBulanan(y){
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 // Nombor versi BESAR.CIRI.KECIL: reka semula/perubahan besar . ciri baru . pembetulan kecil.
 var LOG=[
+  ['1.24.2','31 Dis 2026',['Animasi pada dot sync dan ikon rangkaian']],
+  ['1.24.1','31 Dis 2026',['Ikon rangkaian jadi merah bila tiada internet','Mesej ralat sambungan tak lagi keluar di bawah']],
   ['1.24.0','31 Dis 2026',['Butang ★ Penting pada kad bil dan pinjaman, menggantikan kad Bayar dulu']],
   ['1.23.10','31 Dis 2026',['Nombor versi disusun semula dari 1.0.0']],
   ['1.23.9','31 Dis 2026',['Cara nombor versi ditetapkan: besar.ciri.kecil']],
@@ -1347,11 +1360,13 @@ function sync(){
     busy=false;again=false;
     if(e&&e.login){status('Tekan Log masuk untuk sync');return render()}
     status(PENDING?'Belum sync - cuba lagi nanti':'Tak dapat sync');
-    console.warn(e); $('msg').textContent=errText(e);
+    console.warn(e); // Ralat sambungan tak perlu kotak mesej: ikon rangkaian dan dot jadi merah.
+    if(putus(e)){TERPUTUS=true;showNet()}else $('msg').textContent=errText(e);
     clearTimeout(timer);timer=setTimeout(sync,20000);
   });
 }
 // Mesej pelayar macam "Failed to fetch" bermaksud tak dapat sambung ke internet.
+function putus(e){return /failed to fetch|networkerror|load failed/i.test((e&&e.message)||'')}
 function errText(e){
   var m=(e&&e.message)||'';
   return /failed to fetch|networkerror|load failed/i.test(m)?'Tiada sambungan. Akan dicuba lagi.':m;
@@ -1499,7 +1514,7 @@ var IKON_NET={
 var NAMA_NET={wifi:'Wifi',data:'Data mudah alih',online:'Online'};
 function showNet(){
   var el=document.getElementById('net'); if(!el)return;
-  var c=navigator.connection, t=c&&c.type, off=navigator.onLine===false||t==='none';
+  var c=navigator.connection, t=c&&c.type, off=TERPUTUS||navigator.onLine===false||t==='none';
   // Kalau pelayar tak beritahu jenisnya, guna ikon umum "Online".
   if(!off)JENIS_AKHIR=t==='wifi'?'wifi':t==='cellular'?'data':'online';
   var jenis=JENIS_AKHIR||'online';
@@ -1507,6 +1522,20 @@ function showNet(){
   el.className='net'+(off?' off':''); el.title=label; el.setAttribute('role','img'); el.setAttribute('aria-label',label);
   el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">'+IKON_NET[jenis]+(off?'<path d="M3 3l18 18"/>':'')+'</svg>';
 }
+// Phone boleh kata "online" walaupun tiada internet, jadi cuba capai Google betul-betul.
+var TERPUTUS=false;
+function ujiNet(){
+  if(location.protocol!=='https:'||document.hidden)return;
+  fetch('https://www.googleapis.com/generate_204?t='+Date.now(),{mode:'no-cors',cache:'no-store'}).then(function(){
+    if(TERPUTUS){TERPUTUS=false;showNet();sync()}
+  },function(){
+    if(!TERPUTUS){TERPUTUS=true;showNet();status('Tiada internet')}
+  });
+}
+setInterval(ujiNet,30000);
+document.addEventListener('visibilitychange',ujiNet);
+window.addEventListener('online',ujiNet); window.addEventListener('offline',ujiNet);
+ujiNet();
 window.addEventListener('online',showNet); window.addEventListener('offline',showNet);
 if(navigator.connection&&navigator.connection.addEventListener)navigator.connection.addEventListener('change',showNet);
 showNet();
