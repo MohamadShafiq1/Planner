@@ -203,6 +203,9 @@ header .sg #status{margin:0}header .sg .net{display:flex;margin:0}header .sg .ne
 header .sg #status,header .sg .net{position:relative;top:-1px}
 .mata{border:0;background:none;color:var(--mute);padding:6px;flex:none}.mata svg{display:block;width:22px;height:22px}
 body.sorok main input[type=number]:not(:focus),body.sorok main td{filter:blur(6px)}
+header .kiri{display:flex;align-items:center;gap:2px;min-width:0}
+header .brand{display:flex;align-items:center;white-space:nowrap}header .brand small{display:block;font-size:10px;font-weight:400;line-height:1.2;color:var(--mute)}
+header .logrow{display:flex;justify-content:flex-end;max-width:900px;margin:0 auto;padding:0 12px}header .logrow button{padding:5px 14px;margin:4px 0 2px}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -220,7 +223,7 @@ if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventL
 </script>
 </head>
 <body>
-<header><div class="bar"><span class="brand"><img class="logo" src="icon-192.png?v=3" alt="">Urus Wang</span><span><button id="mata" class="mata" onclick="tukarSorok()"></button><span class="sg"><span id="syncT" class="sub"></span><span id="status"></span><span id="bakT" class="sub"></span><span id="net" class="net" role="status"></span></span> <button id="login" class="b" style="padding:5px 10px" onclick="login()">Log masuk</button></span></div><div id="jam" class="jam"></div></header>
+<header><div class="bar"><span class="kiri"><span class="brand"><img class="logo" src="icon-192.png?v=3" alt=""><span>Urus Wang<small id="versi"></small></span></span><button id="mata" class="mata" onclick="tukarSorok()"></button></span><span><span class="sg"><span id="syncT" class="sub"></span><span id="status"></span><span id="bakT" class="sub"></span><span id="net" class="net" role="status"></span></span></span></div><div class="logrow"><button id="login" class="b" onclick="login()">Log masuk</button></div><div id="jam" class="jam"></div></header>
 <nav id="nav"></nav>
 <div id="msg" class="sub neg" role="status"></div>
 <main id="main"></main>
@@ -587,6 +590,7 @@ function jadualBulanan(y){
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 // Nombor versi BESAR.CIRI.KECIL: reka semula/perubahan besar . ciri baru . pembetulan kecil.
 var LOG=[
+  ['1.26.1','1 Jan 2027',['Susun semula bahagian atas: butang mata, Log masuk dan nombor versi']],
   ['1.26.0','1 Jan 2027',['Butang mata untuk sorok amaun']],
   ['1.25.0','1 Jan 2027',['Butang Semak versi terbaru','Ikon sync dan rangkaian dinaikkan sikit']],
   ['1.24.3','31 Dis 2026',['Ikon sync dan rangkaian sebaris dengan teks di phone']],
@@ -1574,6 +1578,7 @@ window.addEventListener('online',showNet); window.addEventListener('offline',sho
 if(navigator.connection&&navigator.connection.addEventListener)navigator.connection.addEventListener('change',showNet);
 showNet();
 showSorok();
+document.getElementById('versi').textContent='v'+LOG[0][0];
 </script>
 </body>
 </html>
