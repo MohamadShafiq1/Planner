@@ -206,6 +206,11 @@ body.sorok main input[type=number]:not(:focus),body.sorok main td{filter:blur(6p
 header .kiri{display:flex;align-items:center;gap:2px;min-width:0}
 header .brand{display:flex;align-items:center;white-space:nowrap}header .brand small{display:block;font-size:10px;font-weight:400;line-height:1.2;color:var(--mute)}
 header .logrow{display:flex;justify-content:flex-end;max-width:900px;margin:0 auto;padding:0 12px}header .logrow button{padding:5px 14px;margin:4px 0 2px}
+.akaun{position:relative;flex:none;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--mute);color:var(--mute);background:var(--card);display:flex;align-items:center;justify-content:center;padding:0}.akaun svg{width:18px;height:18px}.akaun.ok{color:#1a9e5f;border-color:#1a9e5f}
+.akaun em{position:absolute;right:-3px;bottom:-2px;width:14px;height:14px;border-radius:50%;background:#1a9e5f;color:#fff;font:700 10px/14px sans-serif;font-style:normal;text-align:center}
+.cyc .mata,.pick .mata{flex:none;width:34px;height:34px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0}.cyc .mata svg,.pick .mata svg{width:20px;height:20px}
+.cyc{gap:5px}
+.cyc>div b,.cyc>div .sub{display:block}.cyc>div .sub{font-size:11px;line-height:1.3}.cyc select{padding-left:6px;padding-right:4px}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -223,7 +228,7 @@ if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventL
 </script>
 </head>
 <body>
-<header><div class="bar"><span class="kiri"><span class="brand"><img class="logo" src="icon-192.png?v=3" alt=""><span>Urus Wang<small id="versi"></small></span></span><button id="mata" class="mata" onclick="tukarSorok()"></button></span><span><span class="sg"><span id="syncT" class="sub"></span><span id="status"></span><span id="bakT" class="sub"></span><span id="net" class="net" role="status"></span></span></span></div><div class="logrow"><button id="login" class="b" onclick="login()">Log masuk</button></div><div id="jam" class="jam"></div></header>
+<header><div class="bar"><span class="kiri"><span class="brand"><img class="logo" src="icon-192.png?v=3" alt=""><span>Urus Wang<small id="versi"></small></span></span></span><span><span class="sg"><span id="syncT" class="sub"></span><span id="status"></span><span id="bakT" class="sub"></span><span id="net" class="net" role="status"></span></span><button id="login" class="akaun" onclick="akaun()"></button></span></div><div id="jam" class="jam"></div></header>
 <nav id="nav"></nav>
 <div id="msg" class="sub neg" role="status"></div>
 <main id="main"></main>
@@ -238,12 +243,10 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function r2(n){return Math.round((n+1e-9)*100)/100}
 // Sorok amaun: semua paparan RM lalu rm(); kotak input dan jadual dikaburkan oleh CSS.
 var SOROK=false; try{SOROK=localStorage.getItem('planner.sorok')==='1'}catch(e){}
-function showSorok(){
-  var b=document.getElementById('mata'); if(!b)return;
-  document.body.classList.toggle('sorok',SOROK);
-  b.setAttribute('aria-pressed',SOROK); b.setAttribute('aria-label',SOROK?'Tunjuk amaun':'Sorok amaun');
-  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(SOROK?'<path d="M3 3l18 18"/>':'')+'</svg>';
+function mataBtn(){
+  return '<button class="mata" aria-pressed="'+SOROK+'" aria-label="'+(SOROK?'Tunjuk amaun':'Sorok amaun')+'" onclick="tukarSorok()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(SOROK?'<path d="M3 3l18 18"/>':'')+'</svg></button>';
 }
+function showSorok(){document.body.classList.toggle('sorok',SOROK)}
 function tukarSorok(){
   SOROK=!SOROK; try{localStorage.setItem('planner.sorok',SOROK?'1':'0')}catch(e){}
   showSorok(); if(D)render();
@@ -487,7 +490,7 @@ function setting(k,v){D.settings[k]=v;changed()}
 function picker(){
   var p=period(), s=D.settings;
   return '<div class="cyc"><button aria-label="Cycle sebelum" onclick="moveView(-1)">‹</button><div><b>'+niceM(s.month)+'</b> <span class="sub">'+nice(p.from)+' – '+nice(p.to)+'</span></div><button aria-label="Cycle seterusnya" onclick="moveView(1)">›</button>'+
-    '<select aria-label="Jenis paparan" onchange="setting(\'view\',this.value)"><option value="cycle"'+(s.view==='cycle'?' selected':'')+'>Gaji</option><option value="month"'+(s.view==='month'?' selected':'')+'>Kalendar</option></select></div>';
+    '<select aria-label="Jenis paparan" onchange="setting(\'view\',this.value)"><option value="cycle"'+(s.view==='cycle'?' selected':'')+'>Gaji</option><option value="month"'+(s.view==='month'?' selected':'')+'>Kalendar</option></select>'+mataBtn()+'</div>';
 }
 function moveView(n){var m=ymi(mi(D.settings.month)+n);if(m<'2026-01')return;fpMonth=m;setting('month',m)}
 // Kenaikan gaji: 'raise.YYYY-MM' = nombor senario yang berkuat kuasa dari bulan tu.
@@ -590,6 +593,7 @@ function jadualBulanan(y){
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 // Nombor versi BESAR.CIRI.KECIL: reka semula/perubahan besar . ciri baru . pembetulan kecil.
 var LOG=[
+  ['1.27.0','1 Jan 2027',['Ikon akaun di sebelah dot sync untuk log masuk dan log keluar','Butang mata dipindah ke sebelah drop down Gaji']],
   ['1.26.1','1 Jan 2027',['Susun semula bahagian atas: butang mata, Log masuk dan nombor versi']],
   ['1.26.0','1 Jan 2027',['Butang mata untuk sorok amaun']],
   ['1.25.0','1 Jan 2027',['Butang Semak versi terbaru','Ikon sync dan rangkaian dinaikkan sikit']],
@@ -922,7 +926,7 @@ PAGES['FP SF']=function(){
   h+='<div class="card" style="border-top:5px solid '+P.color+'"><h3 style="color:'+P.color+'">Isi data '+P.name+'</h3><div class="form"><label>Tarikh<input id="f_date" type="date" value="'+fpDate+'" onchange="if(this.value){fpDate=this.value;fpMonth=this.value.slice(0,7);render()}"></label>'+
     fields+hoursInput(e)+'<button class="b" style="background:'+P.color+';color:#fff" onclick="saveDay()">Simpan '+P.name+'</button>'+(hasPlat(D.fp[fpDate],plat)?'<button class="l neg" onclick="delDay(fpDate)">Padam rekod hari ni</button>':'')+'</div>'+
     (plat==='fp'?(hasParts(e)?'<div class="sub">Bersih '+rm(fpNet(e))+' · potongan 1.25% '+rm(deduction(e))+'</div>':(e.fp?'<div class="sub">Hari ini ada jumlah tersimpan '+rm(e.fp)+'. Kalau isi pendapatan/insentif/tip, ia diganti.</div>':'')):'')+'</div>';
-  h+='<div class="pick"><button class="b" onclick="moveMonth(-1)">‹</button><b>'+niceM(fpMonth)+'</b><button class="b" onclick="moveMonth(1)">›</button></div>';
+  h+='<div class="pick"><button class="b" onclick="moveMonth(-1)">‹</button><b>'+niceM(fpMonth)+'</b><button class="b" onclick="moveMonth(1)">›</button>'+mataBtn()+'</div>';
   h+='<div class="grid">'+stat('Jumlah pendapatan',rm(t.total),'sasaran '+rm(D.settings.fpTarget))+stat('Foodpanda (bersih)',rm(t.fp),'potongan '+rm(t.ded))+stat('ShopeeFood',rm(t.sf),'tunai '+rm(t.cash))+stat('Dah diterima',rm(t.received))+stat('Belum masuk',rm(t.fpPend+t.sfPend))+stat('Jam bekerja',jm(t.h),t.days+' hari')+stat('Baki ke sasaran',rm(Math.max(0,D.settings.fpTarget-t.total)))+'</div>';
   h+=chartCard(fpMonth);
   if(plat==='fp'){
@@ -1133,13 +1137,14 @@ function render(){
   $('nav').innerHTML=D?navHtml():'';
   $('nav').style.display=D?'':'none';
   LIST=[];
-  $('login').style.display=token()?'none':'';
+  showAkaun();
   if(D){$('main').innerHTML=(VERSI_BARU||tab==='Setting'?versiKad():'')+(tab!=='FP SF'?picker():'')+(tab==='Dashboard'||tab==='Income'||tab==='Setting'?peribadiCard():'')+(tab==='Dashboard'||tab==='Budget'?dueWarning():'')+PAGES[tab]()+(tab==='Setting'?logCard():'');return}
   $('main').innerHTML=token()?importCard():'<div class="card"><h3>Urus Wang</h3><div class="sub">Log masuk dengan akaun Google awak. Data disimpan dalam Drive awak sendiri.</div><p><button class="b" onclick="login()">Log masuk Google</button></p></div>';
 }
 function go(t){tab=t;EDIT=null;render();scrollTo(0,0)}
 // Dot sync: hijau = dah sync, kuning = sedang sync, merah = tak sync.
 function status(t){
+  showAkaun();
   $('msg').textContent='';
   var el=$('status'), c='no', label='Tak sync';
   if(t==='Disimpan ke Sheet'){c='ok';label='Dah sync';store('planner.syncAt',new Date().toISOString());showBackup()}
@@ -1249,6 +1254,13 @@ function keepLocal(){store('planner.cache',JSON.stringify({data:D,base:BASE,pend
 /* ---------- sign-in ---------- */
 var tokenClient=null;
 function token(){var t=JSON.parse(read('planner.token')||'null');return t&&t.until>Date.now()?t.value:null}
+function showAkaun(){
+  var b=document.getElementById('login'); if(!b)return;
+  var ok=!!token(), label=ok?'Dah log masuk. Tekan untuk log keluar':'Log masuk';
+  b.className='akaun'+(ok?' ok':''); b.title=label; b.setAttribute('aria-label',label);
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.500-4.500 4.500-6 8-6s6.500 1.500 8 6"/></svg>'+(ok?'<em aria-hidden="true">✓</em>':'');
+}
+function akaun(){if(!token())return login(); if(confirm('Log keluar?'))logout()}
 function login(){
   if(!(window.google&&google.accounts))return alert('Tiada internet atau Google belum dimuatkan. Cuba lagi sekejap.');
   if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,callback:function(r){
