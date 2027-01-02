@@ -210,6 +210,12 @@ header .logrow{display:flex;justify-content:flex-end;max-width:900px;margin:0 au
 .cyc>div b,.cyc>div .sub{display:block}.cyc>div .sub{font-size:11px;line-height:1.3}.cyc select{padding-left:6px;padding-right:4px}
 .popup{position:absolute;right:8px;bottom:calc(100% + 8px);min-width:180px;padding:6px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.25)}
 nav .popup button{flex-direction:row;justify-content:flex-start;gap:12px;width:100%;padding:12px;font-size:15px}
+.popup[hidden]{display:none}
+@media(max-width:759px){nav>button{flex:1 1 0;min-width:0}}
+/* iOS lukis kotak tarikh lebih besar daripada Android: samakan saiznya */
+input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;height:42px;line-height:1.3;font-size:16px;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.3em}
+.form{grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}.form>*{min-width:0}.form input,.form select{max-width:100%;min-width:0;box-sizing:border-box}.form input[type=date]{width:100%!important;overflow:hidden}
 </style>
 <script>
 // Tema: auto ikut phone, atau pilihan sendiri. Disimpan pada peranti ini sahaja.
@@ -592,6 +598,8 @@ function jadualBulanan(y){
 // Setiap kali ubah app: tambah satu baris di atas. Jangan letak angka peribadi.
 // Nombor versi BESAR.CIRI.KECIL: reka semula/perubahan besar . ciri baru . pembetulan kecil.
 var LOG=[
+  ['1.28.5','2 Jan 2027',['Kotak tarikh di iPhone tak lagi melimpah']],
+  ['1.28.4','1 Jan 2027',['Saiz kotak tarikh di iOS dibetulkan','Menu bawah tak bergerak bila tekan Lagi']],
   ['1.28.3','1 Jan 2027',['Butang Lagi buka menu kecil tanpa tukar halaman']],
   ['1.28.2','1 Jan 2027',['Semua tab dalam satu baris yang boleh dileret; butang Lagi dan leret halaman dibuang']],
   ['1.28.1','1 Jan 2027',['Ikon wifi baru']],
@@ -1089,14 +1097,15 @@ function navButton(t,cls,on){return '<button class="'+cls+(on?' on':'')+'" oncli
 var LAGI=false;
 function bukaLagi(v){
   LAGI=v===undefined?!LAGI:v;
-  $('nav').innerHTML=navHtml();
+  var n=$('nav'), b=n.querySelector('.lagi'), m=n.querySelector('.popup'); if(!b||!m)return;
+  m.hidden=!LAGI; b.setAttribute('aria-expanded',LAGI); b.classList.toggle('on',LAGI||MORE.indexOf(tab)>=0);
 }
 function navHtml(){
   var diMore=MORE.indexOf(tab)>=0;
   var h=TABS.filter(function(t){return MORE.indexOf(t)<0||window.innerWidth>=760}).map(function(t){return navButton(t,'',t===tab)}).join('');
   if(window.innerWidth>=760)return h;
-  return h+'<button class="'+(diMore||LAGI?'on':'')+'" aria-haspopup="true" aria-expanded="'+LAGI+'" onclick="bukaLagi()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span>Lagi</span></button>'+
-    (LAGI?'<div class="popup">'+MORE.map(function(t){return navButton(t,'',t===tab)}).join('')+'</div>':'');
+  return h+'<button class="lagi'+(diMore||LAGI?' on':'')+'" aria-haspopup="true" aria-expanded="'+LAGI+'" onclick="bukaLagi()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span>Lagi</span></button>'+
+    '<div class="popup"'+(LAGI?'':' hidden')+'>'+MORE.map(function(t){return navButton(t,'',t===tab)}).join('')+'</div>';
 }
 // composedPath kekal betul walaupun bar menu dilukis semula semasa klik.
 document.addEventListener('click',function(e){if(LAGI&&e.composedPath().indexOf($('nav'))<0)bukaLagi(false)});
